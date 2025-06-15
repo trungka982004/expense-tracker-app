@@ -1,0 +1,517 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/firebase_service.dart';
+import '../models/category.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:expense_tracker_aapp/utils/message_utils.dart';
+
+class CategoriesManageScreen extends StatefulWidget {
+  const CategoriesManageScreen({super.key});
+
+  @override
+  State<CategoriesManageScreen> createState() => _CategoriesManageScreenState();
+}
+
+class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
+  final FirebaseService _firebaseService = FirebaseService();
+  final TextEditingController _categoryNameController = TextEditingController();
+  String _selectedType = 'Expense';
+  Map<String, bool> _isCategoryItemHovered = {};
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  // Text styles
+  TextStyle get _screenTitle => GoogleFonts.poppins(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).textTheme.titleLarge?.color,
+      );
+
+  TextStyle get _appBarTitle => GoogleFonts.poppins(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).appBarTheme.foregroundColor,
+      );
+
+  TextStyle get _appBarSubtitle => GoogleFonts.poppins(
+        fontSize: 14,
+        color: Theme.of(context).appBarTheme.foregroundColor,
+      );
+
+  TextStyle get _categoryNameStyle => GoogleFonts.poppins(
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).textTheme.titleMedium?.color,
+      );
+
+  TextStyle get _categoryTypeStyle => GoogleFonts.poppins(
+        fontSize: 13,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      );
+
+  TextStyle get _dialogTitle => GoogleFonts.poppins(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).textTheme.titleLarge?.color,
+      );
+
+  TextStyle get _dialogLabel => GoogleFonts.poppins(
+        fontSize: 14,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      );
+
+  InputDecoration _commonInputDecoration({required String labelText}) {
+    return InputDecoration(
+      labelText: labelText,
+      labelStyle: _dialogLabel,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+      ),
+      filled: true,
+      fillColor: Theme.of(context).cardColor,
+    );
+  }
+
+  @override
+  void dispose() {
+    _categoryNameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.background,
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        title: Text(
+          'Manage Categories',
+          style: _appBarTitle,
+        ),
+        elevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+              child: Icon(
+                Icons.person,
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FilterChip(
+                        label: Text(
+                          'Expense',
+                          style: GoogleFonts.poppins(
+                            color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        selected: _selectedType == 'Expense',
+                        onSelected: (selected) {
+                          setState(() {
+                            _selectedType = 'Expense';
+                          });
+                        },
+                        backgroundColor: Theme.of(context).cardColor,
+                        selectedColor: Theme.of(context).colorScheme.primary,
+                        checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                        side: BorderSide(color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilterChip(
+                        label: Text(
+                          'Income',
+                          style: GoogleFonts.poppins(
+                            color: _selectedType == 'Income' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        selected: _selectedType == 'Income',
+                        onSelected: (selected) {
+                          setState(() {
+                            _selectedType = 'Income';
+                          });
+                        },
+                        backgroundColor: Theme.of(context).cardColor,
+                        selectedColor: Theme.of(context).colorScheme.primary,
+                        checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                        side: BorderSide(color: _selectedType == 'Income' ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _categoryNameController,
+                    decoration: _commonInputDecoration(labelText: 'New Category Name'),
+                    style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => _addCategory(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'Add Category',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Existing Categories',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).textTheme.titleLarge?.color,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  StreamBuilder<List<Category>>(
+                    stream: _firebaseService.getCategories(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error)));
+                      }
+                      final categories = snapshot.data ?? [];
+                      final filteredCategories = categories.where((c) => c.type == _selectedType).toList();
+
+                      return filteredCategories.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 20.0),
+                                child: Text(
+                                  'No ${_selectedType} categories found.',
+                                  style: GoogleFonts.poppins(
+                                      fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color),
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: filteredCategories.length,
+                              itemBuilder: (context, index) {
+                                final category = filteredCategories[index];
+                                return Card(
+                                  margin: const EdgeInsets.symmetric(vertical: 8.0),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  elevation: 2,
+                                  color: Theme.of(context).cardColor,
+                                  child: MouseRegion(
+                                    onEnter: (_) => setState(() => _isCategoryItemHovered[category.id] = true),
+                                    onExit: (_) => setState(() => _isCategoryItemHovered[category.id] = false),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      transform: Matrix4.identity()
+                                        ..translate(0.0, _isCategoryItemHovered[category.id] ?? false ? -4.0 : 0.0, 0.0),
+                                      child: ListTile(
+                                        leading: Icon(
+                                          category.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                          color: category.type == 'Income' ? Colors.green[700] : Colors.red[700],
+                                        ),
+                                        title: Text(
+                                          category.name,
+                                          style: _categoryNameStyle.copyWith(color: Theme.of(context).textTheme.titleMedium?.color),
+                                        ),
+                                        subtitle: Text(
+                                          category.type,
+                                          style: _categoryTypeStyle.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color),
+                                        ),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
+                                              onPressed: () => _showEditCategoryDialog(context, category),
+                                            ),
+                                            IconButton(
+                                              icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
+                                              onPressed: () => _deleteCategory(context, category),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddCategoryDialog(context),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Future<void> _showAddCategoryDialog(BuildContext context) async {
+    _categoryNameController.clear();
+    _selectedType = 'Expense';
+
+    await showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Theme.of(context).cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          title: Text('Add New Category', style: _dialogTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _categoryNameController,
+                decoration: _commonInputDecoration(labelText: 'Category Name'),
+                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: _selectedType,
+                decoration: _commonInputDecoration(labelText: 'Type'),
+                items: const [
+                  DropdownMenuItem(value: 'Expense', child: Text('Expense')),
+                  DropdownMenuItem(value: 'Income', child: Text('Income')),
+                ],
+                onChanged: (newValue) {
+                  if (newValue != null) {
+                    setState(() {
+                      _selectedType = newValue;
+                    });
+                  }
+                },
+                dropdownColor: Theme.of(context).cardColor,
+                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (_categoryNameController.text.isNotEmpty) {
+                  _addCategory();
+                  Navigator.of(context).pop();
+                } else {
+                  MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              ),
+              child: Text('Add', style: GoogleFonts.poppins()),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showEditCategoryDialog(BuildContext context, Category category) async {
+    _categoryNameController.text = category.name;
+    _selectedType = category.type;
+
+    await showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Theme.of(context).cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          title: Text('Edit Category', style: _dialogTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _categoryNameController,
+                decoration: _commonInputDecoration(labelText: 'Category Name'),
+                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: _selectedType,
+                decoration: _commonInputDecoration(labelText: 'Type'),
+                items: const [
+                  DropdownMenuItem(value: 'Expense', child: Text('Expense')),
+                  DropdownMenuItem(value: 'Income', child: Text('Income')),
+                ],
+                onChanged: (newValue) {
+                  if (newValue != null) {
+                    setState(() {
+                      _selectedType = newValue;
+                    });
+                  }
+                },
+                dropdownColor: Theme.of(context).cardColor,
+                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (_categoryNameController.text.isNotEmpty) {
+                  _updateCategory(category);
+                  Navigator.of(context).pop();
+                } else {
+                  MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              ),
+              child: Text('Update', style: GoogleFonts.poppins()),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteCategory(BuildContext context, Category category) async {
+    final bool confirmDelete = await MessageUtils.showConfirmationDialog(
+      context,
+      'Delete Category',
+      'Are you sure you want to delete the category "${category.name}"? This action cannot be undone and will affect associated transactions.',
+    );
+
+    if (confirmDelete) {
+      try {
+        await _firebaseService.deleteCategory(category.id);
+        if (mounted) {
+          MessageUtils.showSuccessMessage(context, 'Category deleted successfully!');
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error deleting category: $e')),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _addCategory() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      MessageUtils.showSuccessMessage(context, 'User not logged in.');
+      return;
+    }
+
+    final newCategory = Category(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: user.uid,
+      name: _categoryNameController.text.trim(),
+      type: _selectedType,
+      createdAt: DateTime.now(),
+    );
+
+    try {
+      await _firebaseService.addCategory(newCategory);
+      if (mounted) {
+        MessageUtils.showSuccessMessage(context, 'Category added successfully!');
+        _categoryNameController.clear();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error adding category: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _updateCategory(Category oldCategory) async {
+    final updatedCategory = Category(
+      id: oldCategory.id,
+      userId: oldCategory.userId,
+      name: _categoryNameController.text.trim(),
+      type: _selectedType,
+      createdAt: oldCategory.createdAt,
+    );
+
+    try {
+      await _firebaseService.updateCategory(updatedCategory);
+      if (mounted) {
+        MessageUtils.showSuccessMessage(context, 'Category updated successfully!');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error updating category: $e')),
+        );
+      }
+    }
+  }
+} 
