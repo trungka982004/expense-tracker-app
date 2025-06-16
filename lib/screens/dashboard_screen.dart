@@ -7,6 +7,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker_aapp/screens/transactions_screen.dart';
+import 'package:provider/provider.dart';
+import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -500,6 +502,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final transaction = transactions[index];
+                      final currencyProvider = Provider.of<CurrencyProvider>(context);
                       return Card(
                         margin: EdgeInsets.symmetric(
                           vertical: MediaQuery.of(context).size.height * 0.01,
@@ -559,7 +562,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ),
                               ),
                               Text(
-                                '${transaction.type == 'Income' ? '+' : '-'} \$${transaction.amount.toStringAsFixed(2)}',
+                                '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
                                 style: GoogleFonts.poppins(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 16,
@@ -583,6 +586,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildSummaryCard(String title, double amount, Color color, IconData icon, double maxWidth) {
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     double fontSize = maxWidth > 600 ? 20 : maxWidth * 0.05;
     double iconSize = maxWidth > 600 ? 30 : maxWidth * 0.07;
 
@@ -612,7 +616,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  '\$${amount.toStringAsFixed(2)}',
+                  '${currencyProvider.currencySymbol}${amount.toStringAsFixed(2)}',
                   style: GoogleFonts.poppins(
                     fontSize: fontSize,
                     fontWeight: FontWeight.bold,

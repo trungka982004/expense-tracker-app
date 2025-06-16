@@ -7,6 +7,9 @@ import '../models/category.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
+import 'package:flutter/services.dart'; // Import for FilteringTextInputFormatter
+import 'package:provider/provider.dart'; // New import
+import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // New import
 
 class AddTransactionScreen extends StatefulWidget {
   final ExpenseTransaction? transaction; // Optional: transaction to edit
@@ -79,6 +82,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     color: Theme.of(context).colorScheme.onPrimary, // Adjusted for theme
   );
 
+  // Currency formatter for amount input
+  final _currencyFormatter = NumberFormat.currency(locale: 'en_US', symbol: '\$');
+
   // Reusable hoverable card widget
   Widget _buildHoverableCard({
     required Widget child,
@@ -140,9 +146,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       _descriptionController.text = transaction.description;
       _selectedType = transaction.type;
       _selectedDate = transaction.date;
-      // You'll need to fetch the Category object based on the name
-      // For now, we'll set it to null and let the user re-select or handle later.
-      // _selectedCategory = transaction.category;
+      // Fetch the Category object based on the name
+      _firebaseService.getCategories().first.then((categories) {
+        setState(() {
+          _selectedCategory = categories.firstWhere(
+            (cat) => cat.name == transaction.category,
+            orElse: () => categories.first, // Fallback to first category if not found
+          );
+        });
+      });
     }
   }
 
@@ -183,7 +195,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      lastDate: DateTime(2100), // Allow future dates
       builder: (BuildContext context, Widget? child) {
         return Theme(
           data: Theme.of(context).copyWith( // Use copyWith to inherit and override
@@ -304,6 +316,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
+  void _clearForm() {
+    setState(() {
+      _amountController.clear();
+      _descriptionController.clear();
+      _selectedType = 'Expense';
+      _selectedCategory = null;
+      _selectedDate = DateTime.now();
+      _isCategoryChipHovered = {};
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -350,14 +373,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               children: [
                 TextFormField(
                   controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: _commonInputDecoration(labelText: 'Amount', suffixText: '\$'),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.digitsOnly, // Temporarily use digitsOnly for debugging
+                  ],
+                  decoration: _commonInputDecoration(
+                    labelText: 'Amount',
+                    suffixText: Provider.of<CurrencyProvider>(context).currencySymbol, // Dynamically get currency symbol
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () => _amountController.clear(),
+                    ),
+                  ),
+                  style: _dropdownItemText,
+                  onChanged: (value) {
+                    print('Amount field value: $value'); // Debugging print
+                  },
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter an amount';
+                      return 'Please enter an amount.';
                     }
-                    if (double.tryParse(value) == null) {
-                      return 'Please enter a valid number';
+                    final double? amount = double.tryParse(value);
+                    if (amount == null) {
+                      return 'Please enter a valid number.';
+                    }
+                    // Check for at most two decimal places
+                    final List<String> parts = value.split('.');
+                    if (parts.length > 1 && parts[1].length > 2) {
+                      return 'Amount can have at most two decimal places.';
                     }
                     return null;
                   },
@@ -407,6 +450,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                   ),
                 ),
+                SizedBox(height: MediaQuery.of(context).size.height * 0.02),
+                TextButton(
+                  onPressed: _clearForm,
+                  child: Text(
+                    'Clear Form',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -424,87 +479,46 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           style: _formLabel,
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _buildTypeCard(
-                title: 'Expense',
-                icon: Icons.arrow_downward,
-                isSelected: _selectedType == 'Expense',
-                onTap: () {
-                  setState(() {
-                    _selectedType = 'Expense';
-                    _resetSelectedCategory();
-                  });
-                },
+        Center(
+          child: SegmentedButton<String>(
+            segments: const <ButtonSegment<String>>[
+              ButtonSegment<String>(
+                value: 'Expense',
+                label: Text('Expense'),
+                icon: Icon(Icons.arrow_downward),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildTypeCard(
-                title: 'Income',
-                icon: Icons.arrow_upward,
-                isSelected: _selectedType == 'Income',
-                onTap: () {
-                  setState(() {
-                    _selectedType = 'Income';
-                    _resetSelectedCategory();
-                  });
-                },
+              ButtonSegment<String>(
+                value: 'Income',
+                label: Text('Income'),
+                icon: Icon(Icons.arrow_upward),
               ),
+            ],
+            selected: <String>{_selectedType},
+            onSelectionChanged: (Set<String> newSelection) {
+              setState(() {
+                _selectedType = newSelection.first;
+                _resetSelectedCategory(); // Reset category when type changes
+              });
+            },
+            style: SegmentedButton.styleFrom(
+              backgroundColor: Theme.of(context).cardColor,
+              selectedBackgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+              selectedForegroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).textTheme.bodyMedium?.color,
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+              ),
+              textStyle: _dropdownItemText,
             ),
-          ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildTypeCard({
-    required String title,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Card(
-        color: isSelected ? Theme.of(context).colorScheme.primary.withOpacity(0.1) : Theme.of(context).cardColor, // Use theme primary with opacity or card color
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        elevation: isSelected ? 4 : 2,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).iconTheme.color,
-                size: 28,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).textTheme.bodyMedium?.color,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildCategoryChips() {
-    return StreamBuilder<List<Category>>(
-      stream: _firebaseService.getCategories(),
+    return FutureBuilder<List<Category>>(
+      future: _firebaseService.getCategories().first, // Get categories once
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -514,59 +528,73 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         }
 
         final categories = snapshot.data ?? [];
-        final filteredCategories = categories.where((c) => c.type == _selectedType).toList();
+        final filteredCategories = categories
+            .where((cat) => cat.type == _selectedType)
+            .toList();
+
+        if (_selectedCategory == null && filteredCategories.isNotEmpty) {
+          // Automatically select the first category if none is selected and categories are available
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _selectedCategory = filteredCategories.first;
+              });
+            }
+          });
+        }
 
         if (filteredCategories.isEmpty) {
-          return Text(
-            'No categories found for ${_selectedType.toLowerCase()}.',
-            style: _formLabel.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color),
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10.0),
+            child: Text(
+              'No categories available for this type.',
+              style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+            ),
           );
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Category',
-              style: _formLabel,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8.0,
-              runSpacing: 8.0,
-              children: filteredCategories.map<Widget>((category) {
-                final bool isSelected = _selectedCategory?.name == category.name;
-                final bool isHovered = _isCategoryChipHovered[category.name] ?? false;
-
-                return _buildHoverableCard(
-                  key: Key(category.name),
-                  isHovered: isHovered,
-                  onHoverChanged: (hoverState) {
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Wrap(
+            spacing: 8.0,
+            children: filteredCategories.map((category) {
+              final bool isSelected = _selectedCategory?.id == category.id;
+              final bool isHovered = _isCategoryChipHovered[category.id] ?? false;
+              return _buildHoverableCard(
+                key: ValueKey(category.id), // Add a unique key
+                isHovered: isHovered,
+                onHoverChanged: (hover) {
+                  setState(() {
+                    _isCategoryChipHovered[category.id] = hover;
+                  });
+                },
+                child: FilterChip(
+                  label: Text(category.name),
+                  selected: isSelected,
+                  onSelected: (bool selected) {
                     setState(() {
-                      _isCategoryChipHovered[category.name] = hoverState;
+                      _selectedCategory = selected ? category : null;
                     });
                   },
-                  child: ChoiceChip(
-                    label: Text(category.name, style: GoogleFonts.poppins(fontSize: 14)),
-                    selected: isSelected,
-                    onSelected: (selected) {
-                      setState(() {
-                        _selectedCategory = selected ? category : null;
-                      });
-                    },
-                    selectedColor: Theme.of(context).colorScheme.primary, // Selected chip background
-                    labelStyle: GoogleFonts.poppins(
-                      color: isSelected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color, // Selected chip text
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
-                    backgroundColor: Theme.of(context).cardColor, // Unselected chip background
-                    side: BorderSide(color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)), // Border color
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  labelStyle: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : Theme.of(context).textTheme.bodyMedium?.color,
                   ),
-                );
-              }).toList(),
-            ),
-          ],
+                  selectedColor: Theme.of(context).colorScheme.primary,
+                  checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                  showCheckmark: true,
+                  backgroundColor: Theme.of(context).cardColor,
+                  side: BorderSide(
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
         );
       },
     );
@@ -588,9 +616,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               controller: TextEditingController(text: DateFormat('dd MMMM yyyy').format(_selectedDate)),
               decoration: _commonInputDecoration(
                 labelText: 'Select Date',
-                suffixIcon: Icon(Icons.calendar_today, color: Theme.of(context).iconTheme.color),
+                suffixIcon: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
               ),
-              style: _dropdownItemText, // Text style for displayed date
+              style: _dropdownItemText,
             ),
           ),
         ),

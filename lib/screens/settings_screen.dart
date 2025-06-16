@@ -7,6 +7,8 @@ import 'change_password_screen.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart'; // Import MessageUtils
 import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/theme/theme_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // New import
+import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // Corrected import
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,12 +22,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _username = '';
   String _email = '';
   bool _isLoadingUserData = true;
+  String _selectedCurrency = 'USD'; // Default currency
+  late SharedPreferences _prefs; // For shared preferences
   
 
   @override
   void initState() {
     super.initState();
     _fetchUserData();
+    _initSharedPreferences(); // New initialization method
+  }
+
+  Future<void> _initSharedPreferences() async {
+    _prefs = await SharedPreferences.getInstance();
+    _loadCurrencyPreference();
+  }
+
+  void _loadCurrencyPreference() {
+    setState(() {
+      _selectedCurrency = _prefs.getString('currency') ?? 'USD';
+    });
+  }
+
+  Future<void> _saveCurrencyPreference(String currency) async {
+    await _prefs.setString('currency', currency);
+    setState(() {
+      _selectedCurrency = currency;
+    });
+    MessageUtils.showSuccessMessage(context, 'Currency changed to $currency');
   }
 
   Future<void> _fetchUserData() async {
@@ -231,6 +255,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  // New Widget for Currency Selection
+  Widget _buildSettingsListItem({
+    required String title,
+    required IconData icon,
+    required Function() onTap,
+    required Widget trailing,
+    required String itemKey,
+  }) {
+    return _buildHoverableItem(
+      itemKey: itemKey,
+      onHoverChanged: (isHovered) {
+        setState(() {
+          _isSettingItemHovered[itemKey] = isHovered;
+        });
+      },
+      child: ListTile(
+        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        title: Text(
+          title,
+          style: _listItemTitle,
+        ),
+        trailing: trailing,
+        onTap: onTap,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeManager = Provider.of<ThemeManager>(context); // Directly get ThemeManager
@@ -252,240 +303,121 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionHeader('Profile'),
                 _buildProfileSection(),
                 _buildSectionHeader('Account'),
-                _buildHoverableItem(
-                  itemKey: 'changePassword',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['changePassword'] = isHovered;
-                    });
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(Icons.lock, color: Theme.of(context).colorScheme.primary),
-                      title: Text(
-                        'Change Password',
-                        style: _listItemTitle,
+                _buildSettingsListItem(
+                  title: 'Change Password',
+                  icon: Icons.lock,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ChangePasswordScreen(),
                       ),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ChangePasswordScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                    );
+                  },
+                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                  itemKey: 'changePassword',
                 ),
                 // New section for App Preferences including Dark Mode toggle
                 _buildSectionHeader('App Preferences'),
-                _buildHoverableItem(
-                  itemKey: 'darkMode',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['darkMode'] = isHovered;
-                    });
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(
-                        themeManager.themeMode == ThemeMode.dark
-                            ? Icons.dark_mode
-                            : Icons.light_mode,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      title: Text(
-                        'Dark Mode',
-                        style: _listItemTitle,
-                      ),
-                      trailing: Switch(
-                        value: themeManager.themeMode == ThemeMode.dark,
-                        onChanged: (newValue) {
-                          themeManager.toggleTheme(newValue);
-                        },
-                        activeColor: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
+                _buildSettingsListItem(
+                  title: 'Dark Mode',
+                  icon: themeManager.themeMode == ThemeMode.dark
+                      ? Icons.dark_mode
+                      : Icons.light_mode,
+                  onTap: () {},
+                  trailing: Switch(
+                    value: themeManager.themeMode == ThemeMode.dark,
+                    onChanged: (isOn) {
+                      themeManager.toggleTheme(isOn);
+                    },
+                    activeColor: Theme.of(context).colorScheme.primary,
                   ),
+                  itemKey: 'theme',
+                ),
+                _buildSettingsListItem(
+                  title: 'Currency - $_selectedCurrency',
+                  icon: Icons.currency_exchange,
+                  onTap: () {},
+                  trailing: Switch(
+                    value: _selectedCurrency == 'VND',
+                    onChanged: (bool newValue) {
+                      final String currency = newValue ? 'VND' : 'USD';
+                      _saveCurrencyPreference(currency);
+                      Provider.of<CurrencyProvider>(context, listen: false).setCurrency(currency);
+                    },
+                    activeColor: Theme.of(context).colorScheme.primary,
+                  ),
+                  itemKey: 'currency',
                 ),
                 _buildSectionHeader('Support'),
-                _buildHoverableItem(
+                _buildSettingsListItem(
+                  title: 'Help & Feedback',
+                  icon: Icons.help_outline,
+                  onTap: _showHelpFeedbackDialog,
+                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'help',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['help'] = isHovered;
-                    });
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(Icons.help_outline, color: Theme.of(context).colorScheme.primary),
-                      title: Text(
-                        'Help & Feedback',
-                        style: _listItemTitle,
-                      ),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                      onTap: () {
-                        _showHelpFeedbackDialog();
-                      },
-                    ),
-                  ),
                 ),
-                _buildHoverableItem(
+                _buildSettingsListItem(
+                  title: 'Privacy Policy',
+                  icon: Icons.privacy_tip,
+                  onTap: () {},
+                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'privacyPolicy',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['privacyPolicy'] = isHovered;
-                    });
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(Icons.privacy_tip, color: Theme.of(context).colorScheme.primary),
-                      title: Text(
-                        'Privacy Policy',
-                        style: _listItemTitle,
-                      ),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                      onTap: () {
-                        // Implement navigation or action for Privacy Policy
-                      },
-                    ),
-                  ),
                 ),
-                _buildHoverableItem(
+                _buildSettingsListItem(
+                  title: 'Terms of Service',
+                  icon: Icons.gavel,
+                  onTap: () {},
+                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'termsOfService',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['termsOfService'] = isHovered;
-                    });
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(Icons.gavel, color: Theme.of(context).colorScheme.primary),
-                      title: Text(
-                        'Terms of Service',
-                        style: _listItemTitle,
-                      ),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                      onTap: () {
-                        // Implement navigation or action for Terms of Service
-                      },
-                    ),
-                  ),
                 ),
                 _buildSectionHeader('Danger Zone'),
-                _buildHoverableItem(
-                  itemKey: 'deleteAccount',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['deleteAccount'] = isHovered;
-                    });
+                _buildSettingsListItem(
+                  title: 'Delete Account',
+                  icon: Icons.delete_forever,
+                  onTap: () async {
+                    final confirmDelete = await MessageUtils.showConfirmationDialog(
+                      context,
+                      'Delete Account',
+                      'Are you sure you want to delete your account? This action cannot be undone.',
+                    );
+                    if (confirmDelete) {
+                      MessageUtils.showSuccessMessage(context, 'Account deletion initiated.');
+                    }
                   },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
-                      title: Text(
-                        'Delete Account',
-                        style: _listItemTitle.copyWith(color: Theme.of(context).colorScheme.error),
-                      ),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                      onTap: () async {
-                        final confirmDelete = await MessageUtils.showConfirmationDialog(
-                          context,
-                          'Delete Account',
-                          'Are you sure you want to delete your account? This action cannot be undone.',
-                        );
-                        if (confirmDelete) {
-                          MessageUtils.showSuccessMessage(context, 'Account deletion initiated.');
-                        }
-                      },
-                    ),
-                  ),
+                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                  itemKey: 'deleteAccount',
                 ),
                 // Logout Section (moved to be consistent with others)
                 _buildSectionHeader('Logout'),
-                 _buildHoverableItem(
-                  itemKey: 'logout',
-                  onHoverChanged: (isHovered) {
-                    setState(() {
-                      _isSettingItemHovered['logout'] = isHovered;
-                    });
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    elevation: 2,
-                    color: Theme.of(context).cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
-                      title: Text(
-                        'Logout',
-                        style: _listItemTitle.copyWith(color: Theme.of(context).colorScheme.error),
-                      ),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                      onTap: () async {
-                        final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
-                          context,
-                          'Logout',
-                          'Are you sure you want to logout?'
-                        );
+                _buildSettingsListItem(
+                  title: 'Logout',
+                  icon: Icons.logout,
+                  onTap: () async {
+                    final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
+                      context,
+                      'Logout',
+                      'Are you sure you want to logout?'
+                    );
 
-                        if (confirmLogout == true) {
-                          try {
-                            await FirebaseAuth.instance.signOut();
-                            if (mounted) {
-                              MessageUtils.showSuccessMessage(context, 'Logged out successfully!');
-                              Navigator.pushReplacementNamed(context, '/login');
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error logging out: $e')),
-                              );
-                            }
-                          }
+                    if (confirmLogout == true) {
+                      try {
+                        await FirebaseAuth.instance.signOut();
+                        if (mounted) {
+                          MessageUtils.showSuccessMessage(context, 'Logged out successfully!');
+                          Navigator.pushReplacementNamed(context, '/login');
                         }
-                      },
-                    ),
-                  ),
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Error logging out: $e')),
+                          );
+                        }
+                      }
+                    }
+                  },
+                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                  itemKey: 'logout',
                 ),
               ],
             ),

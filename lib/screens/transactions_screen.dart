@@ -8,6 +8,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
 import 'add_transaction_screen.dart';
+import 'package:provider/provider.dart';
+import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -178,7 +180,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildCategoryFilter(),
+              _buildFilterSection(),
               const SizedBox(height: 16),
               Expanded(
                 child: StreamBuilder<List<ExpenseTransaction>>(
@@ -207,6 +209,172 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  Widget _buildFilterSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Filter Transactions',
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).textTheme.titleLarge?.color,
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            return Wrap(
+              spacing: 8.0,
+              runSpacing: 8.0,
+              alignment: WrapAlignment.spaceAround,
+              children: [
+                _buildFilterCard(
+                  'Income',
+                  Colors.green[600]!,
+                  Icons.arrow_upward,
+                  'Income',
+                  constraints.maxWidth,
+                ),
+                _buildFilterCard(
+                  'Expense',
+                  Colors.red[600]!,
+                  Icons.arrow_downward,
+                  'Expense',
+                  constraints.maxWidth,
+                ),
+                _buildFilterCard(
+                  'Categories',
+                  Theme.of(context).colorScheme.primary,
+                  Icons.category,
+                  'All',
+                  constraints.maxWidth,
+                  onTap: () => _showCategoryDrawer(),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterCard(String title, Color color, IconData icon, String type, double maxWidth, {VoidCallback? onTap}) {
+    bool isSelected = _selectedType == type;
+    double fontSize = maxWidth > 600 ? 16 : maxWidth * 0.04;
+    double iconSize = maxWidth > 600 ? 24 : maxWidth * 0.06;
+
+    return GestureDetector(
+      onTap: onTap ?? () {
+        setState(() {
+          _selectedType = type;
+          _selectedCategory = null;
+        });
+      },
+      child: Container(
+        width: maxWidth > 600 ? 150 : maxWidth * 0.28,
+        child: Card(
+          color: isSelected ? color.withOpacity(0.3) : Theme.of(context).cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: isSelected ? BorderSide(color: color, width: 2) : BorderSide.none,
+          ),
+          elevation: 4,
+          child: Padding(
+            padding: EdgeInsets.all(maxWidth * 0.03),
+            child: Column(
+              children: [
+                Icon(icon, color: isSelected ? Colors.white : color, size: iconSize),
+                SizedBox(height: maxWidth * 0.02),
+                Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w500,
+                    color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showCategoryDrawer() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StreamBuilder<List<Category>>(
+          stream: _firebaseService.getCategories(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (snapshot.hasError) {
+              return Center(
+                child: Text('Error: ${snapshot.error}'),
+              );
+            }
+
+            final categories = snapshot.data ?? [];
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    'Select Category',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).textTheme.titleLarge?.color,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: categories.length,
+                    itemBuilder: (context, index) {
+                      final category = categories[index];
+                      return ListTile(
+                        leading: Icon(
+                          category.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                          color: category.type == 'Income' ? Colors.green[600] : Colors.red[600],
+                        ),
+                        title: Text(
+                          category.name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                        ),
+                        onTap: () {
+                          setState(() {
+                            _selectedCategory = category;
+                            _selectedType = 'All';
+                          });
+                          Navigator.pop(context);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildTransactionList(List<ExpenseTransaction> transactions, String typeFilter, Category? categoryFilter) {
     List<ExpenseTransaction> filteredTransactions = transactions;
 
@@ -229,6 +397,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         ),
       );
     }
+
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
 
     return ListView.builder(
       padding: EdgeInsets.zero,
@@ -259,79 +429,48 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: MediaQuery.of(context).size.width * 0.04),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         transaction.description,
-                        style: _transactionDescription.copyWith(color: Theme.of(context).textTheme.titleMedium?.color),
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                          color: Theme.of(context).textTheme.bodyMedium?.color,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         DateFormat('dd MMMM yyyy').format(transaction.date),
-                        style: _transactionDate.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Theme.of(context).textTheme.bodyMedium?.color,
+                        ),
                       ),
                       Text(
                         transaction.category,
-                        style: _transactionCategory.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color),
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: Theme.of(context).textTheme.bodyMedium?.color,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 Text(
-                  '${transaction.type == 'Income' ? '+' : '-'} \$${transaction.amount.toStringAsFixed(2)}',
-                  style: transaction.type == 'Income' ? _transactionAmountIncome : _transactionAmountExpense,
-                ),
-                const SizedBox(width: 12),
-                IconButton(
-                  icon: Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
-                  onPressed: () => _editTransaction(transaction),
-                  constraints: const BoxConstraints(),
-                  padding: EdgeInsets.zero,
-                ),
-                IconButton(
-                  icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
-                  onPressed: () => _deleteTransaction(transaction),
-                  constraints: const BoxConstraints(),
-                  padding: EdgeInsets.zero,
+                  '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                  ),
                 ),
               ],
             ),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCategoryFilter() {
-    return StreamBuilder<List<Category>>(
-      stream: _firebaseService.getCategories(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text('Error loading categories: ${snapshot.error}', style: _transactionCategory.copyWith(color: Theme.of(context).colorScheme.error)));
-        }
-
-        final categories = snapshot.data ?? [];
-        final filterOptions = ['All', 'Income', 'Expense'] + categories.map((c) => c.name).toList();
-
-        return DropdownButtonFormField<String>(
-          value: _selectedType,
-          decoration: _commonInputDecoration(labelText: 'Filter by Type'),
-          items: filterOptions.map((type) {
-            return DropdownMenuItem(value: type, child: Text(type, style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color)));
-          }).toList(),
-          onChanged: (newValue) {
-            setState(() {
-              _selectedType = newValue!;
-              _selectedCategory = null;
-            });
-          },
-          dropdownColor: Theme.of(context).cardColor,
-          style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
         );
       },
     );
