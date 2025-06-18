@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:typed_data';
+import 'dart:convert';
 import '../models/expense_transaction.dart';
 import '../models/app_user.dart';
 import '../models/category.dart';
@@ -136,6 +138,79 @@ class FirebaseService {
     }
 
     await _firestore.collection('users').doc(userId).update(updateData);
+  }
+
+  // Avatar upload functionality - Store as base64 in Firestore (no billing required)
+  Future<String> uploadAvatar(Uint8List imageBytes, String userId) async {
+    try {
+      print('FirebaseService: Starting avatar upload for user $userId');
+      print('FirebaseService: Image bytes length: ${imageBytes.length}');
+      
+      // Check if image is too large (Firestore has 1MB limit per document)
+      if (imageBytes.length > 800000) { // 800KB limit to be safe
+        throw Exception('Image too large. Please select a smaller image (max 800KB).');
+      }
+      
+      // Convert image to base64
+      final String base64Image = base64Encode(imageBytes);
+      print('FirebaseService: Image converted to base64, length: ${base64Image.length}');
+      
+      // Create a unique filename for the avatar
+      final String fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      print('FirebaseService: File name: $fileName');
+      
+      // Store the base64 image in Firestore
+      final DocumentReference avatarRef = _firestore
+          .collection('avatars')
+          .doc(userId);
+      
+      await avatarRef.set({
+        'imageData': base64Image,
+        'fileName': fileName,
+        'uploadedAt': FieldValue.serverTimestamp(),
+        'fileSize': imageBytes.length,
+      });
+      
+      print('FirebaseService: Avatar stored in Firestore successfully');
+      
+      // Return a reference to the Firestore document
+      return 'firestore://avatars/$userId';
+    } catch (e) {
+      print('FirebaseService: Error uploading avatar: $e');
+      throw Exception('Failed to upload avatar: $e');
+    }
+  }
+
+  // Get avatar from Firestore
+  Future<String?> getAvatarFromFirestore(String userId) async {
+    try {
+      final DocumentSnapshot doc = await _firestore
+          .collection('avatars')
+          .doc(userId)
+          .get();
+      
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data() as Map<String, dynamic>;
+        return data['imageData'] as String?;
+      }
+      return null;
+    } catch (e) {
+      print('FirebaseService: Error getting avatar: $e');
+      return null;
+    }
+  }
+
+  // Delete avatar from Firestore
+  Future<void> deleteAvatarFromFirestore(String userId) async {
+    try {
+      await _firestore
+          .collection('avatars')
+          .doc(userId)
+          .delete();
+      print('FirebaseService: Avatar deleted from Firestore');
+    } catch (e) {
+      print('FirebaseService: Error deleting avatar: $e');
+    }
   }
 
   // Categories Collection

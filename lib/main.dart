@@ -13,6 +13,7 @@ import 'services/firebase_service.dart';
 import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/theme/theme_manager.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
+import 'package:expense_tracker_aapp/providers/user_provider.dart';
 
 void main() async {
   // Ensure Flutter is initialized
@@ -40,6 +41,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider<ThemeManager>(create: (_) => ThemeManager()),
         ChangeNotifierProvider<CurrencyProvider>(create: (_) => CurrencyProvider()),
+        ChangeNotifierProvider<UserProvider>(create: (_) => UserProvider()),
       ],
       child: Consumer<ThemeManager>(
         builder: (context, themeManager, child) {

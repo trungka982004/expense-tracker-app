@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:image_picker/image_picker.dart'; // Keep Image Picker import
-import 'package:flutter/foundation.dart'; // For Uint8List and kIsWeb
-import '../services/firebase_service.dart'; // Import FirebaseService
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter/foundation.dart';
+import '../services/firebase_service.dart';
+import '../utils/message_utils.dart';
+import '../utils/image_utils.dart';
+import 'dart:convert';
+import 'package:provider/provider.dart';
+import '../providers/user_provider.dart';
 
 class ProfileEditDrawer extends StatefulWidget {
   final String currentUsername;
@@ -29,8 +33,9 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
   late TextEditingController _usernameController;
   late TextEditingController _emailController;
   bool _isLoading = false;
-  Uint8List? _imageBytes; // Changed from File? to Uint8List?
-  String? _selectedAvatarUrl; // To hold the current/new avatar URL
+  Uint8List? _imageBytes;
+  String? _selectedAvatarUrl;
+  final FirebaseService _firebaseService = FirebaseService();
 
   // Text styles
   TextStyle get _drawerTitle => GoogleFonts.poppins(
@@ -69,7 +74,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
     super.initState();
     _usernameController = TextEditingController(text: widget.currentUsername);
     _emailController = TextEditingController(text: widget.currentEmail);
-    _selectedAvatarUrl = widget.currentAvatarUrl; // Initialize with current avatar URL
+    _selectedAvatarUrl = widget.currentAvatarUrl;
   }
 
   @override
@@ -81,35 +86,39 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
 
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+    
+    // Show image source selection dialog
+    final ImageSource? source = await ImageUtils.showImageSourceDialog(context);
 
-    if (image != null) {
-      if (kIsWeb) {
-        // Read as bytes for web
+    if (source == null) return;
+
+    try {
+      final XFile? image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+
+      if (image != null) {
+        // Validate image
+        if (!ImageUtils.isValidImage(image)) {
+          final errorMessage = ImageUtils.getImageValidationMessage(image);
+          if (mounted) {
+            MessageUtils.showErrorMessage(context, errorMessage);
+          }
+          return;
+        }
+
         final bytes = await image.readAsBytes();
         setState(() {
           _imageBytes = bytes;
-          _selectedAvatarUrl = null; // Clear existing URL if new image is picked
+          _selectedAvatarUrl = null; // Clear existing URL when new image is picked
         });
-      } else {
-        // For non-web platforms, still use FileImage if you wish to support it
-        // However, if the goal is strictly no firebase storage, this file will not persist.
-        // If you intended to support local file storage, that needs explicit implementation.
-        setState(() {
-          // For now, we will treat it as a temporary display only if not web
-          // If you want persistence for mobile/desktop without Firebase, it's a different task.
-          _imageBytes = null; // Reset if switching from web logic
-          _selectedAvatarUrl = null;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Image selected, but will not be saved without storage backend.',
-                style: GoogleFonts.poppins(color: Colors.white),
-              ),
-              backgroundColor: Colors.orange,
-            ),
-          );
-        });
+      }
+    } catch (e) {
+      if (mounted) {
+        MessageUtils.showErrorMessage(context, 'Failed to pick image: $e');
       }
     }
   }
@@ -127,37 +136,76 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
 
       String? newAvatarUrl = _selectedAvatarUrl;
 
-      // No image upload to Firebase Storage as requested
-      // If _imageBytes is present, it's for temporary display only
-      // No persistent storage mechanism implemented here for the image.
-
-      // Update email in Firebase Auth (if changed)
-      if (user.email != _emailController.text) {
-        await user.updateEmail(_emailController.text);
-      }
-
-      // Update user data in Firestore via FirebaseService
-      // Note: avatarUrl will only update if _selectedAvatarUrl was not null (i.e. existing URL) or if newAvatarUrl was set from some other persistence mechanism.
-      await FirebaseService().updateUserProfile(
+      // Test: Try to save without avatar upload first
+      print('Testing profile update without avatar...');
+      await _firebaseService.updateUserProfile(
         username: _usernameController.text,
         email: _emailController.text,
-        avatarUrl: newAvatarUrl, // This will be null if no new image uploaded to storage
+        avatarUrl: newAvatarUrl,
       );
+      print('Profile update without avatar successful');
+
+      // Upload new image to Firestore if selected
+      if (_imageBytes != null) {
+        print('Starting avatar upload to Firestore...');
+        // Delete old avatar from Firestore if it exists
+        if (_selectedAvatarUrl != null) {
+          try {
+            await _firebaseService.deleteAvatarFromFirestore(user.uid);
+            print('Old avatar deleted successfully');
+          } catch (e) {
+            print('Failed to delete old avatar: $e');
+            // Continue with upload even if deletion fails
+          }
+        }
+        
+        // Convert image to base64 and save directly in user profile
+        try {
+          final base64Image = base64Encode(_imageBytes!);
+          print('Avatar converted to base64, length: [32m${base64Image.length}[0m');
+          newAvatarUrl = base64Image;
+          // Optionally, also save in avatars collection for backup/history
+          await _firebaseService.uploadAvatar(_imageBytes!, user.uid);
+          // Update profile again with new avatar URL (base64 string)
+          await _firebaseService.updateUserProfile(
+            username: _usernameController.text,
+            email: _emailController.text,
+            avatarUrl: newAvatarUrl,
+          );
+          print('Profile updated with new avatar base64 string');
+        } catch (e) {
+          print('Failed to upload avatar: $e');
+          throw Exception('Failed to upload avatar: $e');
+        }
+      }
+
+      // Update email in Firebase Auth (if changed) - using the new method
+      // Temporarily commented out for testing - email updates require verification
+      /*
+      if (user.email != _emailController.text) {
+        try {
+          print('Updating email from ${user.email} to ${_emailController.text}');
+          await user.verifyBeforeUpdateEmail(_emailController.text);
+          print('Email update initiated successfully');
+        } catch (e) {
+          print('Failed to update email: $e');
+          throw Exception('Failed to update email: $e');
+        }
+      }
+      */
 
       if (!mounted) return;
+      
+      print('Calling onSave callback...');
       widget.onSave(_usernameController.text, _emailController.text, newAvatarUrl);
+      // Update UserProvider for global avatar update
+      Provider.of<UserProvider>(context, listen: false).setAvatarUrl(newAvatarUrl);
+      MessageUtils.showSuccessMessage(context, 'Profile updated successfully!');
       Navigator.pop(context);
     } catch (e) {
+      print('Error in _saveChanges: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to update profile: $e',
-            style: GoogleFonts.poppins(color: Colors.white),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+      MessageUtils.showErrorMessage(context, 'Failed to update profile: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -196,7 +244,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
                     backgroundColor: Colors.blue[200],
                     backgroundImage: _imageBytes != null
                         ? MemoryImage(_imageBytes!)
-                        : (_selectedAvatarUrl != null ? NetworkImage(_selectedAvatarUrl!) : null) as ImageProvider?,
+                        : ImageUtils.getImageProvider(_selectedAvatarUrl),
                     child: _imageBytes == null && _selectedAvatarUrl == null
                         ? Icon(
                             Icons.person,

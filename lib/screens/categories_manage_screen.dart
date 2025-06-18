@@ -5,6 +5,10 @@ import '../services/firebase_service.dart';
 import '../models/category.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
+import 'package:provider/provider.dart';
+import 'package:expense_tracker_aapp/providers/user_provider.dart';
+import 'package:expense_tracker_aapp/utils/image_utils.dart';
+import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 
 class CategoriesManageScreen extends StatefulWidget {
   const CategoriesManageScreen({super.key});
@@ -95,28 +99,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
-        title: Text(
-          'Manage Categories',
-          style: _appBarTitle,
-        ),
-        elevation: 0,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              radius: 20,
-              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-              child: Icon(
-                Icons.person,
-                color: Theme.of(context).colorScheme.onSecondaryContainer,
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const CustomAppBar(title: 'Manage Categories'),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

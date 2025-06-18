@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/theme/theme_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // New import
 import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // Corrected import
+import 'package:expense_tracker_aapp/utils/image_utils.dart'; // Import ImageUtils
+import 'package:expense_tracker_aapp/providers/user_provider.dart';
+import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -21,6 +24,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final Map<String, bool> _isSettingItemHovered = {};
   String _username = '';
   String _email = '';
+  String? _avatarUrl;
   bool _isLoadingUserData = true;
   String _selectedCurrency = 'USD'; // Default currency
   late SharedPreferences _prefs; // For shared preferences
@@ -61,6 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           setState(() {
             _username = doc.data()?['username'] ?? '';
             _email = doc.data()?['email'] ?? '';
+            _avatarUrl = doc.data()?['avatarUrl'];
             _isLoadingUserData = false;
           });
         }
@@ -129,6 +134,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // Build profile section
   Widget _buildProfileSection() {
+    final avatarUrl = Provider.of<UserProvider>(context).avatarUrl;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       elevation: 2,
@@ -146,11 +152,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 CircleAvatar(
                   radius: 30,
                   backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                  child: Icon(
-                    Icons.person,
-                    size: 30,
-                    color: Theme.of(context).colorScheme.onSecondaryContainer,
-                  ),
+                  backgroundImage: ImageUtils.getImageProvider(avatarUrl),
+                  child: avatarUrl == null
+                      ? Icon(
+                          Icons.person,
+                          size: 30,
+                          color: Theme.of(context).colorScheme.onSecondaryContainer,
+                        )
+                      : null,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -192,11 +201,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: ProfileEditDrawer(
                           currentUsername: _username,
                           currentEmail: _email,
+                          currentAvatarUrl: _avatarUrl,
                           onSave: (String newUsername, String newEmail, String? newAvatarUrl) {
                             if (mounted) {
                               setState(() {
                                 _username = newUsername;
                                 _email = newEmail;
+                                _avatarUrl = newAvatarUrl;
                               });
                               MessageUtils.showSuccessMessage(context, 'Profile updated successfully!');
                             }
@@ -288,14 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: _appBarTitle,
-        ),
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-        elevation: 0,
-      ),
+      appBar: const CustomAppBar(title: 'Settings'),
       body: _isLoadingUserData
           ? const Center(child: CircularProgressIndicator())
           : ListView(

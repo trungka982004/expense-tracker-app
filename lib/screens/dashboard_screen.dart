@@ -9,6 +9,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker_aapp/screens/transactions_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
+import 'package:expense_tracker_aapp/models/category.dart';
+import 'package:expense_tracker_aapp/utils/image_utils.dart';
+import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -272,36 +275,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
-        title: Text(
-          'Dashboard',
-          style: GoogleFonts.poppins(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).appBarTheme.foregroundColor,
-          ),
-        ),
-        centerTitle: false,
-        elevation: 0,
-        actions: [
-          _isLoadingAvatar
-              ? const CircularProgressIndicator(color: Colors.white)
-              : CircleAvatar(
-                  radius: 20,
-                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                  backgroundImage: _avatarUrl != null ? NetworkImage(_avatarUrl!) : null,
-                  child: _avatarUrl == null
-                      ? Icon(
-                          Icons.person,
-                          color: Theme.of(context).colorScheme.onSecondaryContainer,
-                        )
-                      : null,
-                ),
-          const SizedBox(width: 16),
-        ],
-      ),
+      appBar: const CustomAppBar(title: 'Dashboard'),
       body: StreamBuilder<List<ExpenseTransaction>>(
         stream: _transactionsStream,
         builder: (context, snapshot) {

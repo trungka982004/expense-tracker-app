@@ -10,6 +10,9 @@ import 'package:expense_tracker_aapp/utils/message_utils.dart';
 import 'package:flutter/services.dart'; // Import for FilteringTextInputFormatter
 import 'package:provider/provider.dart'; // New import
 import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // New import
+import 'package:expense_tracker_aapp/utils/image_utils.dart';
+import 'package:expense_tracker_aapp/providers/user_provider.dart';
+import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   final ExpenseTransaction? transaction; // Optional: transaction to edit
@@ -331,37 +334,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: Theme.of(context).appBarTheme.foregroundColor),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        title: Text(
-          widget.transaction == null ? 'Add Transaction' : 'Edit Transaction',
-          style: _appBarTitle,
-        ),
-        centerTitle: false,
-        elevation: 0,
-        actions: [
-          _isLoadingAvatar
-              ? const CircularProgressIndicator(color: Colors.white) // Keep white for contrast
-              : CircleAvatar(
-                  radius: 20,
-                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                  backgroundImage: _avatarUrl != null ? NetworkImage(_avatarUrl!) : null,
-                  child: _avatarUrl == null
-                      ? Icon(
-                          Icons.person,
-                          color: Theme.of(context).colorScheme.onSecondaryContainer,
-                        )
-                      : null,
-                ),
-          const SizedBox(width: 16),
-        ],
+      appBar: CustomAppBar(
+        title: widget.transaction == null ? 'Add Transaction' : 'Edit Transaction',
+        showBack: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
