@@ -72,31 +72,42 @@ class _HomeScreenState extends State<HomeScreen> {
         child: const Icon(Icons.add),
       ),
       bottomNavigationBar: SafeArea(
-        child: BottomAppBar(
-          color: Theme.of(context).bottomAppBarTheme.color,
-          shape: const CircularNotchedRectangle(),
-          notchMargin: 6.0,
-          child: Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 2.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                _buildNavigationItem(0, Icons.home, 'Home'),
-                _buildNavigationItem(1, Icons.checklist, 'Transactions'),
-                const SizedBox(width: 32),
-                _buildNavigationItem(2, Icons.category, 'Categories'),
-                _buildNavigationItem(3, Icons.settings, 'Settings'),
-              ],
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Responsive bottom navigation bar
+            double barHeight = constraints.maxWidth > 600 ? 64.0 : 56.0;
+            double iconSize = constraints.maxWidth > 600 ? 24.0 : 20.0;
+            double fontSize = constraints.maxWidth > 600 ? 12.0 : 10.0;
+            
+            return BottomAppBar(
+              color: Theme.of(context).bottomAppBarTheme.color,
+              shape: const CircularNotchedRectangle(),
+              notchMargin: 6.0,
+              child: Container(
+                height: barHeight,
+                padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(child: _buildNavigationItem(0, Icons.home, 'Home', iconSize, fontSize)),
+                    Expanded(child: _buildNavigationItem(1, Icons.checklist, 'Transactions', iconSize, fontSize)),
+                    const SizedBox(width: 32),
+                    Expanded(child: _buildNavigationItem(2, Icons.category, 'Categories', iconSize, fontSize)),
+                    Expanded(child: _buildNavigationItem(3, Icons.settings, 'Settings', iconSize, fontSize)),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildNavigationItem(int index, IconData icon, String label) {
+  Widget _buildNavigationItem(int index, IconData icon, String label, double iconSize, double fontSize) {
     final isSelected = _selectedIndex == index;
+    final selectedColor = Theme.of(context).colorScheme.primary;
+    final unselectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.6);
+
     return InkWell(
       onTap: () {
         setState(() {
@@ -108,32 +119,47 @@ class _HomeScreenState extends State<HomeScreen> {
           curve: Curves.easeInOut,
         );
       },
+      borderRadius: BorderRadius.circular(16),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 250),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
+        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: isSelected ? 6 : 4),
         decoration: BoxDecoration(
-          color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(8.0),
+          color: isSelected ? selectedColor.withOpacity(0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? Colors.white : Theme.of(context).iconTheme.color,
-              size: 20,
-            ),
-            const SizedBox(height: 1),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color,
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  color: isSelected ? selectedColor : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+                padding: EdgeInsets.all(isSelected ? 8 : 4),
+                child: Icon(
+                  icon,
+                  color: isSelected ? Colors.white : unselectedColor,
+                  size: isSelected ? iconSize + 6 : iconSize,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 250),
+                style: GoogleFonts.poppins(
+                  color: isSelected ? selectedColor : unselectedColor,
+                  fontSize: isSelected ? fontSize + 2 : fontSize,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
+                ),
+                child: Text(label),
+              ),
+            ],
+          ),
         ),
       ),
     );
