@@ -26,6 +26,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   String _selectedType = 'All'; // Default to show all transactions
   Category? _selectedCategory; // Change type to Category?
 
+  // Consistent spacing constants
+  static const double _horizontalPadding = 16.0;
+  static const double _verticalSpacing = 16.0;
+  static const double _cardBorderRadius = 12.0;
+  static const double _cardElevation = 2.0;
+
   @override
   void initState() {
     super.initState();
@@ -40,8 +46,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   TextStyle get _transactionDescription => GoogleFonts.poppins(
         fontWeight: FontWeight.w500,
-        fontSize: 14,
-        color: Theme.of(context).textTheme.bodyMedium?.color,
+        fontSize: 16,
+        color: Theme.of(context).textTheme.titleMedium?.color,
       );
 
   TextStyle get _transactionAmountIncome => GoogleFonts.poppins(
@@ -150,15 +156,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       appBar: const CustomAppBar(title: 'Transactions'),
       body: SafeArea(
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: MediaQuery.of(context).size.width * 0.04,
-            vertical: 16.0,
-          ),
+          padding: const EdgeInsets.all(_horizontalPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildFilterSection(),
-              const SizedBox(height: 16),
+              const SizedBox(height: _verticalSpacing),
               Expanded(
                 child: StreamBuilder<List<ExpenseTransaction>>(
                   stream: _firebaseService.getTransactions(),
@@ -188,7 +191,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   Widget _buildFilterSection() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           'Filter Transactions',
@@ -202,9 +205,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         LayoutBuilder(
           builder: (context, constraints) {
             return Wrap(
-              spacing: 8.0,
-              runSpacing: 8.0,
-              alignment: WrapAlignment.spaceAround,
+              spacing: 12.0,
+              runSpacing: 12.0,
+              alignment: WrapAlignment.center,
               children: [
                 _buildFilterCard(
                   'Income',
@@ -238,8 +241,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   Widget _buildFilterCard(String title, Color color, IconData icon, String type, double maxWidth, {VoidCallback? onTap}) {
     bool isSelected = _selectedType == type;
-    double fontSize = maxWidth > 600 ? 16 : maxWidth * 0.04;
-    double iconSize = maxWidth > 600 ? 24 : maxWidth * 0.06;
+    // Use a fixed width for all filter cards
+    double cardWidth = 150;
+    double fontSize = maxWidth > 600 ? 16 : 14;
+    double iconSize = maxWidth > 600 ? 24 : 20;
 
     return GestureDetector(
       onTap: onTap ?? () {
@@ -248,21 +253,21 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           _selectedCategory = null;
         });
       },
-      child: Container(
-        width: maxWidth > 600 ? 150 : maxWidth * 0.28,
+      child: SizedBox(
+        width: cardWidth,
         child: Card(
           color: isSelected ? color.withOpacity(0.3) : Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(_cardBorderRadius),
             side: isSelected ? BorderSide(color: color, width: 2) : BorderSide.none,
           ),
-          elevation: 4,
+          elevation: _cardElevation,
           child: Padding(
-            padding: EdgeInsets.all(maxWidth * 0.03),
+            padding: const EdgeInsets.all(16.0),
             child: Column(
               children: [
                 Icon(icon, color: isSelected ? Colors.white : color, size: iconSize),
-                SizedBox(height: maxWidth * 0.02),
+                const SizedBox(height: 8),
                 Text(
                   title,
                   style: GoogleFonts.poppins(
@@ -365,12 +370,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     if (filteredTransactions.isEmpty) {
       return Center(
-        child: Text(
-          'No transactions found.',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            color: Theme.of(context).textTheme.bodyMedium?.color,
-          ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
+            const SizedBox(height: 16),
+            Text(
+              'No transactions found.',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                color: Theme.of(context).textTheme.bodyMedium?.color,
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -383,14 +395,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       itemBuilder: (context, index) {
         final transaction = filteredTransactions[index];
         return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          elevation: 2,
+          margin: const EdgeInsets.only(bottom: 8),
+          elevation: _cardElevation,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(_cardBorderRadius),
           ),
           color: Theme.of(context).cardColor,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16.0),
             child: Row(
               children: [
                 Container(
@@ -406,33 +418,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     size: 20,
                   ),
                 ),
-                SizedBox(width: MediaQuery.of(context).size.width * 0.04),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         transaction.description,
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
+                        style: _transactionDescription,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: 4),
                       Text(
                         DateFormat('dd MMMM yyyy').format(transaction.date),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
+                        style: _transactionDate,
                       ),
                       Text(
                         transaction.category,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
+                        style: _transactionCategory,
                       ),
                     ],
                   ),

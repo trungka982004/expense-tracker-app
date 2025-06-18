@@ -29,6 +29,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoadingAvatar = true;
   User? _currentUser;
 
+  // Consistent spacing constants
+  static const double _horizontalPadding = 16.0;
+  static const double _verticalSpacing = 16.0;
+  static const double _cardBorderRadius = 12.0;
+  static const double _cardElevation = 2.0;
+
   @override
   void initState() {
     super.initState();
@@ -319,33 +325,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(MediaQuery.of(context).size.width * 0.04),
+                    padding: const EdgeInsets.all(_horizontalPadding),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: MediaQuery.of(context).size.width * 0.03,
-                            vertical: MediaQuery.of(context).size.height * 0.015,
+                        // Month selector card
+                        Card(
+                          elevation: _cardElevation,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(_cardBorderRadius),
                           ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(15.0),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Theme.of(context).shadowColor.withOpacity(0.2),
-                                spreadRadius: 2,
-                                blurRadius: 5,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
+                          color: Theme.of(context).cardColor,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
                                   child: Text(
                                     'Current Month: $_selectedMonth',
                                     style: GoogleFonts.poppins(
@@ -355,23 +351,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
-                                onPressed: () => _selectMonth(context),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                              ),
-                            ],
+                                IconButton(
+                                  icon: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
+                                  onPressed: () => _selectMonth(context),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        SizedBox(height: MediaQuery.of(context).size.height * 0.02),
+                        const SizedBox(height: _verticalSpacing),
+                        
+                        // Summary cards
                         LayoutBuilder(
                           builder: (context, constraints) {
                             return Wrap(
-                              spacing: 8.0,
-                              runSpacing: 8.0,
-                              alignment: WrapAlignment.spaceAround,
+                              spacing: 12.0,
+                              runSpacing: 12.0,
+                              alignment: WrapAlignment.spaceEvenly,
                               children: [
                                 _buildSummaryCard(
                                   'Income',
@@ -398,23 +396,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             );
                           },
                         ),
-                        SizedBox(height: MediaQuery.of(context).size.height * 0.03),
-                        Center(
-                          child: Container(
-                            width: MediaQuery.of(context).size.width * 0.9,
-                            padding: EdgeInsets.all(MediaQuery.of(context).size.width * 0.04),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(15.0),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Theme.of(context).shadowColor.withOpacity(0.2),
-                                  spreadRadius: 2,
-                                  blurRadius: 5,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
+                        const SizedBox(height: _verticalSpacing),
+                        
+                        // Pie chart card
+                        Card(
+                          elevation: _cardElevation,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(_cardBorderRadius),
+                          ),
+                          color: Theme.of(context).cardColor,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -426,13 +418,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     color: Theme.of(context).textTheme.titleLarge?.color,
                                   ),
                                 ),
-                                SizedBox(height: MediaQuery.of(context).size.height * 0.02),
+                                const SizedBox(height: 16),
                                 _buildPieChart(transactions),
                               ],
                             ),
                           ),
                         ),
-                        SizedBox(height: MediaQuery.of(context).size.height * 0.03),
+                        const SizedBox(height: _verticalSpacing),
+                        
+                        // Recent transactions header
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -467,7 +461,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ],
                         ),
-                        SizedBox(height: MediaQuery.of(context).size.height * 0.02),
+                        const SizedBox(height: 12),
                       ],
                     ),
                   ),
@@ -477,73 +471,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     (context, index) {
                       final transaction = transactions[index];
                       final currencyProvider = Provider.of<CurrencyProvider>(context);
-                      return Card(
-                        margin: EdgeInsets.symmetric(
-                          vertical: MediaQuery.of(context).size.height * 0.01,
-                          horizontal: MediaQuery.of(context).size.width * 0.04,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 2,
-                        color: Theme.of(context).cardColor,
-                        child: Padding(
-                          padding: EdgeInsets.all(MediaQuery.of(context).size.width * 0.04),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                                  shape: BoxShape.circle,
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+                        child: Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(_cardBorderRadius),
+                          ),
+                          elevation: _cardElevation,
+                          color: Theme.of(context).cardColor,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                    color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                    size: 20,
+                                  ),
                                 ),
-                                child: Icon(
-                                  transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                  size: 20,
-                                ),
-                              ),
-                              SizedBox(width: MediaQuery.of(context).size.width * 0.04),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      transaction.description,
-                                      style: GoogleFonts.poppins(
-                                        fontWeight: FontWeight.w500,
-                                        fontSize: 16,
-                                        color: Theme.of(context).textTheme.titleMedium?.color,
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        transaction.description,
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w500,
+                                          fontSize: 16,
+                                          color: Theme.of(context).textTheme.titleMedium?.color,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      DateFormat('dd MMMM yyyy').format(transaction.date),
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12,
-                                        color: Theme.of(context).textTheme.bodyMedium?.color,
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        DateFormat('dd MMMM yyyy').format(transaction.date),
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          color: Theme.of(context).textTheme.bodyMedium?.color,
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      transaction.category,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 13,
-                                        color: Theme.of(context).textTheme.bodyMedium?.color,
+                                      Text(
+                                        transaction.category,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 13,
+                                          color: Theme.of(context).textTheme.bodyMedium?.color,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
-                                style: GoogleFonts.poppins(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                Text(
+                                  '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                    color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -561,32 +556,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildSummaryCard(String title, double amount, Color color, IconData icon, double maxWidth) {
     final currencyProvider = Provider.of<CurrencyProvider>(context);
-    double fontSize = maxWidth > 600 ? 20 : maxWidth * 0.05;
-    double iconSize = maxWidth > 600 ? 30 : maxWidth * 0.07;
+    double cardWidth = maxWidth > 600 ? 180 : (maxWidth - 48) / 3; // Account for spacing
+    double fontSize = maxWidth > 600 ? 18 : 16;
+    double iconSize = maxWidth > 600 ? 28 : 24;
 
-    return Container(
-      width: maxWidth > 600 ? 200 : maxWidth * 0.3,
+    return SizedBox(
+      width: cardWidth,
       child: Card(
         color: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(_cardBorderRadius),
         ),
-        elevation: 4,
+        elevation: _cardElevation,
         child: Padding(
-          padding: EdgeInsets.all(maxWidth * 0.04),
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
               Icon(icon, color: color, size: iconSize),
-              SizedBox(height: maxWidth * 0.02),
+              const SizedBox(height: 8),
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  fontSize: fontSize * 0.7,
+                  fontSize: fontSize * 0.8,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context).textTheme.bodyMedium?.color,
                 ),
               ),
-              SizedBox(height: maxWidth * 0.02),
+              const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
