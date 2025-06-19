@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:expense_tracker_aapp/services/firebase_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -113,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Create Account',
+                          'register'.tr(),
                           style: GoogleFonts.poppins(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
@@ -125,7 +126,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 40),
                   Text(
-                    'Sign up to get started',
+                    'register_subtitle'.tr(),
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -135,7 +136,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _usernameController,
                     decoration: InputDecoration(
-                      labelText: 'Username',
+                      labelText: 'username'.tr(),
+                      hintText: 'e.g. johndoe',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -164,7 +166,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _emailController,
                     decoration: InputDecoration(
-                      labelText: 'Email',
+                      labelText: 'email'.tr(),
+                      hintText: 'e.g. abc@gmail.com',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -187,7 +190,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your email';
                       }
-                      if (!RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+").hasMatch(value)) {
+                      if (!RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9.!#\$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+").hasMatch(value)) {
                         return 'Please enter a valid email';
                       }
                       return null;
@@ -197,7 +200,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _phoneController,
                     decoration: InputDecoration(
-                      labelText: 'Phone (Optional)',
+                      labelText: 'phone'.tr(),
+                      hintText: 'e.g. 0912345678',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -222,7 +226,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
-                      labelText: 'Password',
+                      labelText: 'password'.tr(),
+                      hintText: 'e.g. at least 6 characters',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -269,7 +274,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirmPassword,
                     decoration: InputDecoration(
-                      labelText: 'Confirm Password',
+                      labelText: 'confirm_password'.tr(),
+                      hintText: 'Re-enter your password',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -333,7 +339,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           )
                         : Text(
-                            'Register',
+                            'register'.tr(),
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -345,7 +351,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Already have an account?',
+                        'already_have_account'.tr(),
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).textTheme.bodyMedium?.color,
                         ),
@@ -355,7 +361,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           Navigator.pushNamed(context, '/login');
                         },
                         child: Text(
-                          'Login',
+                          'login'.tr(),
                           style: GoogleFonts.poppins(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600,

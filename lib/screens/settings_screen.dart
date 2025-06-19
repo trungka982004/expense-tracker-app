@@ -12,6 +12,7 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // Corrected
 import 'package:expense_tracker_aapp/utils/image_utils.dart'; // Import ImageUtils
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -27,6 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _avatarUrl;
   bool _isLoadingUserData = true;
   String _selectedCurrency = 'USD'; // Default currency
+  String _selectedLanguage = 'en'; // Default language
   late SharedPreferences _prefs; // For shared preferences
   
 
@@ -37,14 +39,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _initSharedPreferences(); // New initialization method
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Set selected language from context.locale if not already set
+    if (_selectedLanguage != context.locale.languageCode) {
+      setState(() {
+        _selectedLanguage = context.locale.languageCode;
+      });
+    }
+  }
+
   Future<void> _initSharedPreferences() async {
     _prefs = await SharedPreferences.getInstance();
     _loadCurrencyPreference();
+    _loadLanguagePreference();
   }
 
   void _loadCurrencyPreference() {
     setState(() {
       _selectedCurrency = _prefs.getString('currency') ?? 'USD';
+    });
+  }
+
+  void _loadLanguagePreference() {
+    final lang = _prefs.getString('language');
+    setState(() {
+      _selectedLanguage = lang ?? _selectedLanguage;
     });
   }
 
@@ -54,6 +75,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _selectedCurrency = currency;
     });
     MessageUtils.showSuccessMessage(context, 'Currency changed to $currency');
+  }
+
+  Future<void> _saveLanguagePreference(String languageCode) async {
+    await _prefs.setString('language', languageCode);
+    setState(() {
+      _selectedLanguage = languageCode;
+    });
+    await context.setLocale(Locale(languageCode));
+    MessageUtils.showSuccessMessage(context, languageCode == 'vi' ? 'Đã chuyển sang Tiếng Việt' : 'Switched to English');
   }
 
   Future<void> _fetchUserData() async {
@@ -126,7 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Padding(
       padding: const EdgeInsets.only(left: 16.0, top: 24.0, bottom: 8.0),
       child: Text(
-        title,
+        title.tr(),
         style: _sectionTitle,
       ),
     );
@@ -299,16 +329,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: const CustomAppBar(title: 'Settings'),
+      appBar: CustomAppBar(title: 'settings'.tr()),
       body: _isLoadingUserData
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               children: [
-                _buildSectionHeader('Profile'),
+                _buildSectionHeader('profile'),
                 _buildProfileSection(),
-                _buildSectionHeader('Account'),
+                _buildSectionHeader('account'),
                 _buildSettingsListItem(
-                  title: 'Change Password',
+                  title: 'change_password'.tr(),
                   icon: Icons.lock,
                   onTap: () {
                     Navigator.push(
@@ -322,9 +352,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   itemKey: 'changePassword',
                 ),
                 // New section for App Preferences including Dark Mode toggle
-                _buildSectionHeader('App Preferences'),
+                _buildSectionHeader('app_preferences'),
                 _buildSettingsListItem(
-                  title: 'Dark Mode',
+                  title: 'language'.tr(),
+                  icon: Icons.language,
+                  onTap: () {},
+                  trailing: DropdownButton<String>(
+                    value: _selectedLanguage,
+                    items: [
+                      DropdownMenuItem(value: 'en', child: Text('english').tr()),
+                      DropdownMenuItem(value: 'vi', child: Text('vietnamese').tr()),
+                    ],
+                    onChanged: (String? newLang) {
+                      if (newLang != null) {
+                        _saveLanguagePreference(newLang);
+                      }
+                    },
+                  ),
+                  itemKey: 'language',
+                ),
+                _buildSettingsListItem(
+                  title: 'dark_mode'.tr(),
                   icon: themeManager.themeMode == ThemeMode.dark
                       ? Icons.dark_mode
                       : Icons.light_mode,
@@ -339,7 +387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   itemKey: 'theme',
                 ),
                 _buildSettingsListItem(
-                  title: 'Currency - $_selectedCurrency',
+                  title: 'currency'.tr() + ' - $_selectedCurrency',
                   icon: Icons.currency_exchange,
                   onTap: () {},
                   trailing: Switch(
@@ -353,68 +401,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   itemKey: 'currency',
                 ),
-                _buildSectionHeader('Support'),
+                _buildSectionHeader('support'),
                 _buildSettingsListItem(
-                  title: 'Help & Feedback',
+                  title: 'help_feedback'.tr(),
                   icon: Icons.help_outline,
                   onTap: _showHelpFeedbackDialog,
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'help',
                 ),
                 _buildSettingsListItem(
-                  title: 'Privacy Policy',
+                  title: 'privacy_policy'.tr(),
                   icon: Icons.privacy_tip,
                   onTap: () {},
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'privacyPolicy',
                 ),
                 _buildSettingsListItem(
-                  title: 'Terms of Service',
+                  title: 'terms_of_service'.tr(),
                   icon: Icons.gavel,
                   onTap: () {},
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'termsOfService',
                 ),
-                _buildSectionHeader('Danger Zone'),
+                _buildSectionHeader('danger_zone'),
                 _buildSettingsListItem(
-                  title: 'Delete Account',
+                  title: 'delete_account'.tr(),
                   icon: Icons.delete_forever,
                   onTap: () async {
                     final confirmDelete = await MessageUtils.showConfirmationDialog(
                       context,
-                      'Delete Account',
-                      'Are you sure you want to delete your account? This action cannot be undone.',
+                      'delete_account'.tr(),
+                      'delete_account_confirm'.tr(),
                     );
                     if (confirmDelete) {
-                      MessageUtils.showSuccessMessage(context, 'Account deletion initiated.');
+                      MessageUtils.showSuccessMessage(context, 'account_deletion_initiated'.tr());
                     }
                   },
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'deleteAccount',
                 ),
                 // Logout Section (moved to be consistent with others)
-                _buildSectionHeader('Logout'),
+                _buildSectionHeader('logout'),
                 _buildSettingsListItem(
-                  title: 'Logout',
+                  title: 'logout'.tr(),
                   icon: Icons.logout,
                   onTap: () async {
                     final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
                       context,
-                      'Logout',
-                      'Are you sure you want to logout?'
+                      'logout'.tr(),
+                      'logout_confirm'.tr(),
                     );
 
                     if (confirmLogout == true) {
                       try {
                         await FirebaseAuth.instance.signOut();
                         if (mounted) {
-                          MessageUtils.showSuccessMessage(context, 'Logged out successfully!');
+                          MessageUtils.showSuccessMessage(context, 'logout_success'.tr());
                           Navigator.pushReplacementNamed(context, '/login');
                         }
                       } catch (e) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error logging out: $e')),
+                            SnackBar(content: Text('logout_error'.tr(args: [e.toString()]))),
                           );
                         }
                       }

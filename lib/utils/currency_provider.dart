@@ -31,4 +31,20 @@ class CurrencyProvider with ChangeNotifier {
     }
     notifyListeners();
   }
+
+  // Format VND with dot separators (e.g., 1.000.000)
+  static String formatVND(num amount) {
+    final str = amount.toStringAsFixed(0);
+    final buffer = StringBuffer();
+    int count = 0;
+    for (int i = str.length - 1; i >= 0; i--) {
+      buffer.write(str[i]);
+      count++;
+      if (count == 3 && i != 0) {
+        buffer.write('.');
+        count = 0;
+      }
+    }
+    return buffer.toString().split('').reversed.join();
+  }
 } 

@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class CategoriesManageScreen extends StatefulWidget {
   const CategoriesManageScreen({super.key});
@@ -113,7 +114,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                     children: [
                       FilterChip(
                         label: Text(
-                          'Expense',
+                          'Expense'.tr(),
                           style: GoogleFonts.poppins(
                             color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
                             fontWeight: FontWeight.w500,
@@ -137,7 +138,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                       const SizedBox(width: 8),
                       FilterChip(
                         label: Text(
-                          'Income',
+                          'Income'.tr(),
                           style: GoogleFonts.poppins(
                             color: _selectedType == 'Income' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
                             fontWeight: FontWeight.w500,
@@ -178,7 +179,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                       ),
                     ),
                     child: Text(
-                      'Add Category',
+                      'Add Category'.tr(),
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -188,7 +189,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Existing Categories',
+                    'Existing Categories'.tr(),
                     style: GoogleFonts.poppins(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -213,7 +214,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 20.0),
                                 child: Text(
-                                  'No ${_selectedType} categories found.',
+                                  'No ${_selectedType} categories found.'.tr(),
                                   style: GoogleFonts.poppins(
                                       fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color),
                                 ),
@@ -294,7 +295,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),
-          title: Text('Add New Category', style: _dialogTitle),
+          title: Text('Add New Category'.tr(), style: _dialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -326,7 +327,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+              child: Text('Cancel'.tr(), style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -341,7 +342,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-              child: Text('Add', style: GoogleFonts.poppins()),
+              child: Text('Add'.tr(), style: GoogleFonts.poppins()),
             ),
           ],
         );
@@ -361,7 +362,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),
-          title: Text('Edit Category', style: _dialogTitle),
+          title: Text('Edit Category'.tr(), style: _dialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -393,7 +394,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+              child: Text('Cancel'.tr(), style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -408,7 +409,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-              child: Text('Update', style: GoogleFonts.poppins()),
+              child: Text('Update'.tr(), style: GoogleFonts.poppins()),
             ),
           ],
         );
@@ -419,7 +420,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
   Future<void> _deleteCategory(BuildContext context, Category category) async {
     final bool confirmDelete = await MessageUtils.showConfirmationDialog(
       context,
-      'Delete Category',
+      'Delete Category'.tr(),
       'Are you sure you want to delete the category "${category.name}"? This action cannot be undone and will affect associated transactions.',
     );
 

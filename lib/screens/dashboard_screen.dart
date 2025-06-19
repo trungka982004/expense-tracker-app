@@ -12,6 +12,7 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/models/category.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -202,7 +203,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Icon(Icons.info_outline, color: Colors.grey[600], size: 50),
             const SizedBox(height: 10),
             Text(
-              'No transactions for this month yet.',
+              'no_transactions_for_this_month_yet'.tr(),
               style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[700]),
             ),
           ],
@@ -299,7 +300,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: const CustomAppBar(title: 'Dashboard'),
+      appBar: const CustomAppBar(title: 'dashboard'),
       body: StreamBuilder<List<ExpenseTransaction>>(
         stream: _transactionsStream,
         builder: (context, snapshot) {
@@ -315,7 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
                   const SizedBox(height: 10),
                   Text(
-                    'No transactions found for this month.',
+                    'no_transactions_found_for_this_month'.tr(),
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -390,7 +391,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 children: [
                                   Expanded(
                                     child: _buildSummaryCard(
-                                      'Income',
+                                      'income',
                                       totalIncome,
                                       Colors.green[600]!,
                                       Icons.arrow_upward,
@@ -400,7 +401,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   SizedBox(width: 12),
                                   Expanded(
                                     child: _buildSummaryCard(
-                                      'Expenses',
+                                      'expenses',
                                       totalExpenses,
                                       Colors.red[600]!,
                                       Icons.arrow_downward,
@@ -410,7 +411,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   SizedBox(width: 12),
                                   Expanded(
                                     child: _buildSummaryCard(
-                                      'Balance',
+                                      'balance',
                                       balance,
                                       Colors.orange[700]!,
                                       Icons.account_balance_wallet,
@@ -680,7 +681,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildSummaryCard(String title, double amount, Color color, IconData icon, double maxWidth) {
+  Widget _buildSummaryCard(String key, double amount, Color color, IconData icon, double maxWidth) {
     final currencyProvider = Provider.of<CurrencyProvider>(context);
     
     // Improved responsive sizing
@@ -706,19 +707,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
       iconSize = 24;
     }
 
-    // Assign color based on card type
+    // Assign color based on card type key
     Color cardColor = Theme.of(context).cardColor;
     Color borderColor = color;
     Color iconColor = color;
-    if (title == 'Income') {
+    if (key == 'income') {
       cardColor = Colors.green[600]!;
       borderColor = Colors.green[600]!;
       iconColor = Colors.white;
-    } else if (title == 'Expenses') {
+    } else if (key == 'expenses') {
       cardColor = Colors.red[600]!;
       borderColor = Colors.red[600]!;
       iconColor = Colors.white;
-    } else if (title == 'Balance') {
+    } else if (key == 'balance') {
       cardColor = Colors.orange[700]!;
       borderColor = Colors.orange[700]!;
       iconColor = Colors.white;
@@ -740,7 +741,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Icon(icon, color: iconColor, size: iconSize),
               const SizedBox(height: 8),
               Text(
-                title,
+                key.tr(),
                 style: GoogleFonts.poppins(
                   fontSize: fontSize * 0.8,
                   fontWeight: FontWeight.w500,

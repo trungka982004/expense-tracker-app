@@ -13,6 +13,7 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // New impor
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   final ExpenseTransaction? transaction; // Optional: transaction to edit
@@ -115,7 +116,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     Widget? suffixIcon,
   }) {
     return InputDecoration(
-      labelText: labelText,
+      labelText: labelText.tr(),
       labelStyle: _formLabel,
       filled: true,
       fillColor: Theme.of(context).cardColor,
@@ -283,7 +284,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       final transaction = ExpenseTransaction(
         id: transactionId,
         userId: _currentUser!.uid, // Ensure userId is always from current user
-        amount: double.parse(_amountController.text),
+        amount: Provider.of<CurrencyProvider>(context, listen: false).currencySymbol == '₫'
+            ? double.parse(_amountController.text.replaceAll('.', ''))
+            : double.parse(_amountController.text),
         description: _descriptionController.text,
         date: _selectedDate,
         type: _selectedType,
@@ -350,7 +353,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   controller: _amountController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.digitsOnly, // Temporarily use digitsOnly for debugging
+                    FilteringTextInputFormatter.digitsOnly,
                   ],
                   decoration: _commonInputDecoration(
                     labelText: 'Amount',
@@ -362,20 +365,34 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
                   style: _dropdownItemText,
                   onChanged: (value) {
-                    print('Amount field value: $value'); // Debugging print
+                    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+                    if (currencyProvider.currencySymbol == '₫') {
+                      // Remove all dots before parsing
+                      String raw = value.replaceAll('.', '');
+                      if (raw.isEmpty) {
+                        _amountController.text = '';
+                        _amountController.selection = TextSelection.collapsed(offset: 0);
+                        return;
+                      }
+                      final formatted = CurrencyProvider.formatVND(int.parse(raw));
+                      _amountController.value = TextEditingValue(
+                        text: formatted,
+                        selection: TextSelection.collapsed(offset: formatted.length),
+                      );
+                    }
                   },
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter an amount.';
                     }
-                    final double? amount = double.tryParse(value);
+                    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+                    String raw = value;
+                    if (currencyProvider.currencySymbol == '₫') {
+                      raw = value.replaceAll('.', '');
+                    }
+                    final double? amount = double.tryParse(raw);
                     if (amount == null) {
                       return 'Please enter a valid number.';
-                    }
-                    // Check for at most two decimal places
-                    final List<String> parts = value.split('.');
-                    if (parts.length > 1 && parts[1].length > 2) {
-                      return 'Amount can have at most two decimal places.';
                     }
                     return null;
                   },

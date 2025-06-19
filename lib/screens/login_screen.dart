@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:expense_tracker_aapp/services/firebase_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
           password: _passwordController.text,
         );
         if (mounted) {
-          MessageUtils.showSuccessMessage(context, 'Login successful!');
+          MessageUtils.showSuccessMessage(context, 'login'.tr());
           Navigator.pushReplacementNamed(context, '/');
         }
       } on FirebaseAuthException catch (e) {
@@ -116,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     decoration: InputDecoration(
-                      labelText: 'Email or Username',
+                      labelText: 'email'.tr(),
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -147,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
-                      labelText: 'Password',
+                      labelText: 'password'.tr(),
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -208,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           )
                         : Text(
-                            'Login',
+                            'login'.tr(),
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,

@@ -14,10 +14,13 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/theme/theme_manager.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 void main() async {
   // Ensure Flutter is initialized
   WidgetsFlutterBinding.ensureInitialized();
+
+  await EasyLocalization.ensureInitialized();
 
   try {
     await Firebase.initializeApp(
@@ -29,7 +32,14 @@ void main() async {
     print('Error initializing Firebase: $e');
   }
 
-  runApp(const MyApp());
+  runApp(
+    EasyLocalization(
+      supportedLocales: const [Locale('en'), Locale('vi')],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('en'),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -72,6 +82,9 @@ class MyApp extends StatelessWidget {
               '/register': (context) => const RegisterScreen(),
               '/login': (context) => const LoginScreen(),
             },
+            localizationsDelegates: context.localizationDelegates,
+            supportedLocales: context.supportedLocales,
+            locale: context.locale,
           );
         },
       ),

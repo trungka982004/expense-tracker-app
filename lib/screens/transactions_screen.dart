@@ -13,6 +13,7 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -153,7 +154,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: const CustomAppBar(title: 'Transactions'),
+      appBar: CustomAppBar(title: 'transactions'.tr()),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return CustomScrollView(
@@ -410,7 +411,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
               const SizedBox(height: 16),
               Text(
-                'No transactions found.',
+                'no_transactions_found'.tr(),
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   color: Theme.of(context).textTheme.bodyMedium?.color,
