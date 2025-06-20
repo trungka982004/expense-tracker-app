@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 
 class CategoriesManageScreen extends StatefulWidget {
   const CategoriesManageScreen({super.key});
@@ -114,7 +114,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                     children: [
                       FilterChip(
                         label: Text(
-                          'Expense'.tr(),
+                          'Expense',
                           style: GoogleFonts.poppins(
                             color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
                             fontWeight: FontWeight.w500,
@@ -138,7 +138,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                       const SizedBox(width: 8),
                       FilterChip(
                         label: Text(
-                          'Income'.tr(),
+                          'Income',
                           style: GoogleFonts.poppins(
                             color: _selectedType == 'Income' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
                             fontWeight: FontWeight.w500,
@@ -168,28 +168,31 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                     style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                   ),
                   const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => _addCategory(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      minimumSize: const Size(double.infinity, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  AnimatedScaleButton(
+                    onTap: () => _addCategory(),
+                    child: ElevatedButton(
+                      onPressed: () => _addCategory(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        minimumSize: const Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      'Add Category'.tr(),
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onPrimary,
+                      child: Text(
+                        'Add Category',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Existing Categories'.tr(),
+                    'Existing Categories',
                     style: GoogleFonts.poppins(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -214,7 +217,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 20.0),
                                 child: Text(
-                                  'No ${_selectedType} categories found.'.tr(),
+                                  'No ${_selectedType} categories found.',
                                   style: GoogleFonts.poppins(
                                       fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color),
                                 ),
@@ -295,7 +298,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),
-          title: Text('Add New Category'.tr(), style: _dialogTitle),
+          title: Text('Add New Category', style: _dialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -327,7 +330,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('Cancel'.tr(), style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -342,7 +345,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-              child: Text('Add'.tr(), style: GoogleFonts.poppins()),
+              child: Text('Add', style: GoogleFonts.poppins()),
             ),
           ],
         );
@@ -362,7 +365,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),
-          title: Text('Edit Category'.tr(), style: _dialogTitle),
+          title: Text('Edit Category', style: _dialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -394,7 +397,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('Cancel'.tr(), style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -409,7 +412,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-              child: Text('Update'.tr(), style: GoogleFonts.poppins()),
+              child: Text('Update', style: GoogleFonts.poppins()),
             ),
           ],
         );
@@ -420,7 +423,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
   Future<void> _deleteCategory(BuildContext context, Category category) async {
     final bool confirmDelete = await MessageUtils.showConfirmationDialog(
       context,
-      'Delete Category'.tr(),
+      'Delete Category',
       'Are you sure you want to delete the category "${category.name}"? This action cannot be undone and will affect associated transactions.',
     );
 
@@ -491,5 +494,21 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
         );
       }
     }
+  }
+
+  PageRouteBuilder _slideRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.ease;
+        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        return SlideTransition(
+          position: animation.drive(tween),
+          child: child,
+        );
+      },
+    );
   }
 } 

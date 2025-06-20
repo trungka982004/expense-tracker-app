@@ -3,7 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:expense_tracker_aapp/services/firebase_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:expense_tracker_aapp/utils/currency_provider.dart';
+import 'package:expense_tracker_aapp/screens/home_screen.dart';
+import 'package:expense_tracker_aapp/screens/login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -49,7 +51,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
         if (mounted) {
           MessageUtils.showSuccessMessage(context, 'Registration successful!');
-          Navigator.pushReplacementNamed(context, '/');
+          Navigator.pushReplacement(context, _slideRoute(HomeScreen()));
         }
       } on FirebaseAuthException catch (e) {
         String message;
@@ -114,7 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'register'.tr(),
+                          'register',
                           style: GoogleFonts.poppins(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
@@ -126,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 40),
                   Text(
-                    'register_subtitle'.tr(),
+                    'register_subtitle',
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -136,7 +138,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _usernameController,
                     decoration: InputDecoration(
-                      labelText: 'username'.tr(),
+                      labelText: 'username',
                       hintText: 'e.g. johndoe',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
@@ -166,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _emailController,
                     decoration: InputDecoration(
-                      labelText: 'email'.tr(),
+                      labelText: 'email',
                       hintText: 'e.g. abc@gmail.com',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
@@ -200,7 +202,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _phoneController,
                     decoration: InputDecoration(
-                      labelText: 'phone'.tr(),
+                      labelText: 'phone',
                       hintText: 'e.g. 0912345678',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
@@ -226,7 +228,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
-                      labelText: 'password'.tr(),
+                      labelText: 'password',
                       hintText: 'e.g. at least 6 characters',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
@@ -274,7 +276,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirmPassword,
                     decoration: InputDecoration(
-                      labelText: 'confirm_password'.tr(),
+                      labelText: 'confirm_password',
                       hintText: 'Re-enter your password',
                       labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
                       border: OutlineInputBorder(
@@ -319,49 +321,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 32),
                   // Register Button
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _register,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  AnimatedScaleButton(
+                    onTap: !_isLoading ? () { _register(); } : () {},
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _register,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : Text(
+                              'register',
+                              style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                            ),
-                          )
-                        : Text(
-                            'register'.tr(),
-                            style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                   ),
                   const SizedBox(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'already_have_account'.tr(),
+                        'already_have_account',
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).textTheme.bodyMedium?.color,
                         ),
                       ),
                       TextButton(
                         onPressed: () {
-                          Navigator.pushNamed(context, '/login');
+                          Navigator.push(context, _slideRoute(LoginScreen()));
                         },
                         child: Text(
-                          'login'.tr(),
+                          'login',
                           style: GoogleFonts.poppins(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600,
@@ -376,6 +381,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  PageRouteBuilder _slideRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.ease;
+        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        return SlideTransition(
+          position: animation.drive(tween),
+          child: child,
+        );
+      },
     );
   }
 } 

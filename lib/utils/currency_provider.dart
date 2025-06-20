@@ -47,4 +47,47 @@ class CurrencyProvider with ChangeNotifier {
     }
     return buffer.toString().split('').reversed.join();
   }
+
+  double get exchangeRate => _currencySymbol == '₫' ? 26000.0 : 1.0;
+
+  double convert(double amountInUSD) {
+    return amountInUSD * exchangeRate;
+  }
+}
+
+class AnimatedScaleButton extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  final double scale;
+  final Duration duration;
+
+  const AnimatedScaleButton({
+    Key? key,
+    required this.child,
+    required this.onTap,
+    this.scale = 0.95,
+    this.duration = const Duration(milliseconds: 100),
+  }) : super(key: key);
+
+  @override
+  State<AnimatedScaleButton> createState() => _AnimatedScaleButtonState();
+}
+
+class _AnimatedScaleButtonState extends State<AnimatedScaleButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? widget.scale : 1.0,
+        duration: widget.duration,
+        child: widget.child,
+      ),
+    );
+  }
 } 

@@ -13,7 +13,6 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // New impor
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
-import 'package:easy_localization/easy_localization.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   final ExpenseTransaction? transaction; // Optional: transaction to edit
@@ -116,7 +115,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     Widget? suffixIcon,
   }) {
     return InputDecoration(
-      labelText: labelText.tr(),
+      labelText: labelText,
       labelStyle: _formLabel,
       filled: true,
       fillColor: Theme.of(context).cardColor,
@@ -416,14 +415,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 _buildDatePickerField(context),
                 const SizedBox(height: 32),
                 Center(
-                  child: _buildHoverableCard(
-                    key: const Key('submitButton'),
-                    isHovered: _isSubmitButtonHovered,
-                    onHoverChanged: (isHovered) {
-                      setState(() {
-                        _isSubmitButtonHovered = isHovered;
-                      });
-                    },
+                  child: AnimatedScaleButton(
+                    onTap: _submitForm,
                     child: ElevatedButton(
                       onPressed: _submitForm,
                       style: ElevatedButton.styleFrom(
@@ -615,6 +608,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  PageRouteBuilder _slideRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.ease;
+        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        return SlideTransition(
+          position: animation.drive(tween),
+          child: child,
+        );
+      },
     );
   }
 } 

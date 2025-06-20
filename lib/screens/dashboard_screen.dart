@@ -12,7 +12,6 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/models/category.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
-import 'package:easy_localization/easy_localization.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -203,7 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Icon(Icons.info_outline, color: Colors.grey[600], size: 50),
             const SizedBox(height: 10),
             Text(
-              'no_transactions_for_this_month_yet'.tr(),
+              'no_transactions_for_this_month_yet',
               style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[700]),
             ),
           ],
@@ -300,7 +299,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: const CustomAppBar(title: 'dashboard'),
+      appBar: CustomAppBar(title: 'DASHBOARD'),
       body: StreamBuilder<List<ExpenseTransaction>>(
         stream: _transactionsStream,
         builder: (context, snapshot) {
@@ -316,7 +315,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
                   const SizedBox(height: 10),
                   Text(
-                    'no_transactions_found_for_this_month'.tr(),
+                    'no_transactions_found_for_this_month',
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -595,7 +594,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ),
                                       ),
                                       Text(
-                                        '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
+                                        '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
                                         style: GoogleFonts.poppins(
                                           fontWeight: FontWeight.w600,
                                           fontSize: 18,
@@ -654,7 +653,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ),
                                       ),
                                       Text(
-                                        '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
+                                        '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
                                         style: GoogleFonts.poppins(
                                           fontWeight: FontWeight.w600,
                                           fontSize: 16,
@@ -725,46 +724,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
       iconColor = Colors.white;
     }
 
-    return SizedBox(
-      width: cardWidth,
-      child: Card(
-        color: cardColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_cardBorderRadius),
-          side: BorderSide(color: borderColor, width: 2),
-        ),
-        elevation: _cardElevation,
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              Icon(icon, color: iconColor, size: iconSize),
-              const SizedBox(height: 8),
-              Text(
-                key.tr(),
-                style: GoogleFonts.poppins(
-                  fontSize: fontSize * 0.8,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-                textAlign: TextAlign.center,
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.8, end: 1),
+      duration: Duration(milliseconds: 600 + (key == 'income' ? 0 : key == 'expenses' ? 100 : 200)),
+      curve: Curves.elasticOut,
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: value,
+          child: SizedBox(
+            width: cardWidth,
+            child: Card(
+              color: cardColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(_cardBorderRadius),
+                side: BorderSide(color: borderColor, width: 2),
               ),
-              const SizedBox(height: 8),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '${currencyProvider.currencySymbol}${amount.toStringAsFixed(2)}',
-                  style: GoogleFonts.poppins(
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+              elevation: _cardElevation,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    Icon(icon, color: iconColor, size: iconSize),
+                    const SizedBox(height: 8),
+                    Text(
+                      key.toUpperCase(),
+                      style: GoogleFonts.poppins(
+                        fontSize: fontSize * 0.8,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${currencyProvider.currencySymbol}${currencyProvider.convert(amount).toStringAsFixed(2)}',
+                        style: GoogleFonts.poppins(
+                          fontSize: fontSize,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

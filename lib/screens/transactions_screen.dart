@@ -13,7 +13,6 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
-import 'package:easy_localization/easy_localization.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -139,12 +138,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   void _editTransaction(ExpenseTransaction transaction) async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => AddTransactionScreen(transaction: transaction),
-      ),
+      _slideRoute(AddTransactionScreen(transaction: transaction)),
     );
-
-    // If the edit screen returned a success message, display it
     if (result != null && result is String && mounted) {
       MessageUtils.showSuccessMessage(context, result);
     }
@@ -154,7 +149,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: CustomAppBar(title: 'transactions'.tr()),
+      appBar: CustomAppBar(title: 'TRANSACTIONS'),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return CustomScrollView(
@@ -411,7 +406,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
               const SizedBox(height: 16),
               Text(
-                'no_transactions_found'.tr(),
+                'no_transactions_found',
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -429,129 +424,219 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final transaction = filteredTransactions[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            elevation: _cardElevation,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(_cardBorderRadius),
-            ),
-            color: Theme.of(context).cardColor,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // Responsive layout for transaction cards
-                  if (maxWidth > 600) {
-                    // Wider layout for tablets/desktop
-                    return Row(
-                      children: [
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                            shape: BoxShape.circle,
+          return TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Duration(milliseconds: 400 + index * 50),
+            builder: (context, value, child) {
+              return Opacity(
+                opacity: value,
+                child: Transform.translate(
+                  offset: Offset(0, 30 * (1 - value)),
+                  child: child,
+                ),
+              );
+            },
+            child: Dismissible(
+              key: ValueKey(transaction.id),
+              background: Container(
+                color: Colors.red,
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: const Row(
+                  children: [
+                    Icon(Icons.delete, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text('Delete', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+              secondaryBackground: Container(
+                color: Colors.blue,
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text('Edit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    SizedBox(width: 8),
+                    Icon(Icons.edit, color: Colors.white),
+                  ],
+                ),
+              ),
+              confirmDismiss: (direction) async {
+                if (direction == DismissDirection.startToEnd) {
+                  final bool confirmDelete = await showDialog(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        backgroundColor: Theme.of(context).cardColor,
+                        title: Text('Delete Transaction', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleLarge?.color)),
+                        content: Text('Are you sure you want to delete this transaction?', style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color)),
+                        actions: <Widget>[
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(false),
+                            child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
                           ),
-                          child: Icon(
-                            transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                            color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                            size: 24,
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            child: Text('Delete', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.error)),
                           ),
-                        ),
-                        const SizedBox(width: 20),
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                transaction.description,
-                                style: _transactionDescription.copyWith(fontSize: 18),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                DateFormat('dd MMMM yyyy').format(transaction.date),
-                                style: _transactionDate.copyWith(fontSize: 14),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          flex: 1,
-                          child: Text(
-                            transaction.category,
-                            style: _transactionCategory.copyWith(fontSize: 14),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        Text(
-                          '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 18,
-                            color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                    );
-                  } else {
-                    // Compact layout for mobile
-                    return Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                            color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                transaction.description,
-                                style: _transactionDescription,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                DateFormat('dd MMMM yyyy').format(transaction.date),
-                                style: _transactionDate,
-                              ),
-                              Text(
-                                transaction.category,
-                                style: _transactionCategory,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${transaction.amount.toStringAsFixed(2)}',
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                            color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                    );
+                        ],
+                      );
+                    },
+                  );
+                  if (confirmDelete) {
+                    await _deleteTransaction(transaction);
+                    return true;
                   }
-                },
+                  return false;
+                } else if (direction == DismissDirection.endToStart) {
+                  _editTransaction(transaction);
+                  return false;
+                }
+                return false;
+              },
+              child: Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                elevation: _cardElevation,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(_cardBorderRadius),
+                ),
+                color: Theme.of(context).cardColor,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Responsive layout for transaction cards
+                      if (maxWidth > 600) {
+                        // Wider layout for tablets/desktop
+                        return Row(
+                          children: [
+                            Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 20),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    transaction.description,
+                                    style: _transactionDescription.copyWith(fontSize: 18),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    DateFormat('dd MMMM yyyy').format(transaction.date),
+                                    style: _transactionDate.copyWith(fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                transaction.category,
+                                style: _transactionCategory.copyWith(fontSize: 14),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            Text(
+                              '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 18,
+                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        );
+                      } else {
+                        // Compact layout for mobile
+                        return Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    transaction.description,
+                                    style: _transactionDescription,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    DateFormat('dd MMMM yyyy').format(transaction.date),
+                                    style: _transactionDate,
+                                  ),
+                                  Text(
+                                    transaction.category,
+                                    style: _transactionCategory,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                    },
+                  ),
+                ),
               ),
             ),
           );
         },
         childCount: filteredTransactions.length,
       ),
+    );
+  }
+
+  PageRouteBuilder _slideRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.ease;
+        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        return SlideTransition(
+          position: animation.drive(tween),
+          child: child,
+        );
+      },
     );
   }
 } 

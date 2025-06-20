@@ -12,7 +12,6 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // Corrected
 import 'package:expense_tracker_aapp/utils/image_utils.dart'; // Import ImageUtils
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
-import 'package:easy_localization/easy_localization.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -21,15 +20,14 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProviderStateMixin {
   final Map<String, bool> _isSettingItemHovered = {};
   String _username = '';
   String _email = '';
   String? _avatarUrl;
   bool _isLoadingUserData = true;
   String _selectedCurrency = 'USD'; // Default currency
-  String _selectedLanguage = 'en'; // Default language
-  late SharedPreferences _prefs; // For shared preferences
+  late AnimationController _currencyIconController;
   
 
   @override
@@ -37,53 +35,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _fetchUserData();
     _initSharedPreferences(); // New initialization method
+    _currencyIconController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  @override
+  void dispose() {
+    _currencyIconController.dispose();
+    super.dispose();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Set selected language from context.locale if not already set
-    if (_selectedLanguage != context.locale.languageCode) {
-      setState(() {
-        _selectedLanguage = context.locale.languageCode;
-      });
-    }
+    // if (_selectedLanguage != context.locale.languageCode) {
+    //   setState(() {
+    //     _selectedLanguage = context.locale.languageCode;
+    //   });
+    // }
   }
 
   Future<void> _initSharedPreferences() async {
-    _prefs = await SharedPreferences.getInstance();
-    _loadCurrencyPreference();
-    _loadLanguagePreference();
+    final prefs = await SharedPreferences.getInstance();
+    _loadCurrencyPreference(prefs);
   }
 
-  void _loadCurrencyPreference() {
+  void _loadCurrencyPreference(SharedPreferences prefs) {
     setState(() {
-      _selectedCurrency = _prefs.getString('currency') ?? 'USD';
-    });
-  }
-
-  void _loadLanguagePreference() {
-    final lang = _prefs.getString('language');
-    setState(() {
-      _selectedLanguage = lang ?? _selectedLanguage;
+      _selectedCurrency = prefs.getString('currency') ?? 'USD';
     });
   }
 
   Future<void> _saveCurrencyPreference(String currency) async {
-    await _prefs.setString('currency', currency);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('currency', currency);
     setState(() {
       _selectedCurrency = currency;
     });
     MessageUtils.showSuccessMessage(context, 'Currency changed to $currency');
-  }
-
-  Future<void> _saveLanguagePreference(String languageCode) async {
-    await _prefs.setString('language', languageCode);
-    setState(() {
-      _selectedLanguage = languageCode;
-    });
-    await context.setLocale(Locale(languageCode));
-    MessageUtils.showSuccessMessage(context, languageCode == 'vi' ? 'Đã chuyển sang Tiếng Việt' : 'Switched to English');
   }
 
   Future<void> _fetchUserData() async {
@@ -151,12 +143,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  // Helper to capitalize the first letter
+  String capitalize(String s) => s.isNotEmpty ? s[0].toUpperCase() + s.substring(1) : s;
+
   // Build section header
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 16.0, top: 24.0, bottom: 8.0),
       child: Text(
-        title.tr(),
+        capitalize(title),
         style: _sectionTitle,
       ),
     );
@@ -296,6 +291,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _showPrivacyPolicyDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Privacy Policy', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Introduction', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('This Privacy Policy explains how we collect, use, and protect your information when you use our app.'),
+                SizedBox(height: 16),
+                Text('Information Collection', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('We collect information you provide directly to us, such as when you create an account, add transactions, or contact support.'),
+                SizedBox(height: 16),
+                Text('Use of Information', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('We use your information to provide, maintain, and improve our services.'),
+                SizedBox(height: 16),
+                Text('Data Security', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('We implement reasonable security measures to protect your data.'),
+                SizedBox(height: 16),
+                Text('Contact', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('If you have any questions about this policy, contact us at support@expensetracker.com.'),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Close', style: GoogleFonts.poppins()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTermsOfServiceDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Terms of Service', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Acceptance of Terms', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('By using this app, you agree to these terms.'),
+                SizedBox(height: 16),
+                Text('User Responsibilities', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('You are responsible for maintaining the confidentiality of your account and for all activities that occur under your account.'),
+                SizedBox(height: 16),
+                Text('Prohibited Activities', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('You agree not to misuse the app or help anyone else do so.'),
+                SizedBox(height: 16),
+                Text('Changes to Terms', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('We may update these terms from time to time. Continued use of the app means you accept the new terms.'),
+                SizedBox(height: 16),
+                Text('Contact', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('If you have any questions about these terms, contact us at support@expensetracker.com.'),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Close', style: GoogleFonts.poppins()),
+          ),
+        ],
+      ),
+    );
+  }
+
   // New Widget for Currency Selection
   Widget _buildSettingsListItem({
     required String title,
@@ -314,12 +397,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListTile(
         leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
         title: Text(
-          title,
+          capitalize(title),
           style: _listItemTitle,
         ),
         trailing: trailing,
         onTap: onTap,
       ),
+    );
+  }
+
+  PageRouteBuilder _slideRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.ease;
+        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        return SlideTransition(
+          position: animation.drive(tween),
+          child: child,
+        );
+      },
     );
   }
 
@@ -329,7 +428,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: CustomAppBar(title: 'settings'.tr()),
+      appBar: CustomAppBar(title: 'SETTINGS'),
       body: _isLoadingUserData
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -338,14 +437,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildProfileSection(),
                 _buildSectionHeader('account'),
                 _buildSettingsListItem(
-                  title: 'change_password'.tr(),
+                  title: 'change_password',
                   icon: Icons.lock,
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (context) => const ChangePasswordScreen(),
-                      ),
+                      _slideRoute(const ChangePasswordScreen()),
                     );
                   },
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
@@ -354,25 +451,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // New section for App Preferences including Dark Mode toggle
                 _buildSectionHeader('app_preferences'),
                 _buildSettingsListItem(
-                  title: 'language'.tr(),
-                  icon: Icons.language,
-                  onTap: () {},
-                  trailing: DropdownButton<String>(
-                    value: _selectedLanguage,
-                    items: [
-                      DropdownMenuItem(value: 'en', child: Text('english').tr()),
-                      DropdownMenuItem(value: 'vi', child: Text('vietnamese').tr()),
-                    ],
-                    onChanged: (String? newLang) {
-                      if (newLang != null) {
-                        _saveLanguagePreference(newLang);
-                      }
-                    },
-                  ),
-                  itemKey: 'language',
-                ),
-                _buildSettingsListItem(
-                  title: 'dark_mode'.tr(),
+                  title: 'dark_mode',
                   icon: themeManager.themeMode == ThemeMode.dark
                       ? Icons.dark_mode
                       : Icons.light_mode,
@@ -387,54 +466,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   itemKey: 'theme',
                 ),
                 _buildSettingsListItem(
-                  title: 'currency'.tr() + ' - $_selectedCurrency',
+                  title: 'currency' + ' - $_selectedCurrency',
                   icon: Icons.currency_exchange,
                   onTap: () {},
-                  trailing: Switch(
-                    value: _selectedCurrency == 'VND',
-                    onChanged: (bool newValue) {
-                      final String currency = newValue ? 'VND' : 'USD';
-                      _saveCurrencyPreference(currency);
-                      Provider.of<CurrencyProvider>(context, listen: false).setCurrency(currency);
-                    },
-                    activeColor: Theme.of(context).colorScheme.primary,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedBuilder(
+                        animation: _currencyIconController,
+                        builder: (context, child) {
+                          return Transform.rotate(
+                            angle: _currencyIconController.value * 2 * 3.1416,
+                            child: Icon(
+                              Icons.currency_exchange,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          );
+                        },
+                      ),
+                      Switch(
+                        value: _selectedCurrency == 'VND',
+                        onChanged: (bool newValue) {
+                          final String currency = newValue ? 'VND' : 'USD';
+                          _saveCurrencyPreference(currency);
+                          Provider.of<CurrencyProvider>(context, listen: false).setCurrency(currency);
+                          _currencyIconController.forward(from: 0);
+                        },
+                        activeColor: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
                   ),
                   itemKey: 'currency',
                 ),
                 _buildSectionHeader('support'),
                 _buildSettingsListItem(
-                  title: 'help_feedback'.tr(),
+                  title: 'help_feedback',
                   icon: Icons.help_outline,
                   onTap: _showHelpFeedbackDialog,
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'help',
                 ),
                 _buildSettingsListItem(
-                  title: 'privacy_policy'.tr(),
+                  title: 'privacy_policy',
                   icon: Icons.privacy_tip,
-                  onTap: () {},
+                  onTap: _showPrivacyPolicyDialog,
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'privacyPolicy',
                 ),
                 _buildSettingsListItem(
-                  title: 'terms_of_service'.tr(),
+                  title: 'terms_of_service',
                   icon: Icons.gavel,
-                  onTap: () {},
+                  onTap: _showTermsOfServiceDialog,
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
                   itemKey: 'termsOfService',
                 ),
                 _buildSectionHeader('danger_zone'),
                 _buildSettingsListItem(
-                  title: 'delete_account'.tr(),
+                  title: 'delete_account',
                   icon: Icons.delete_forever,
                   onTap: () async {
                     final confirmDelete = await MessageUtils.showConfirmationDialog(
                       context,
-                      'delete_account'.tr(),
-                      'delete_account_confirm'.tr(),
+                      'delete_account',
+                      'delete_account_confirm',
                     );
                     if (confirmDelete) {
-                      MessageUtils.showSuccessMessage(context, 'account_deletion_initiated'.tr());
+                      MessageUtils.showSuccessMessage(context, 'account_deletion_initiated');
                     }
                   },
                   trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
@@ -443,26 +540,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Logout Section (moved to be consistent with others)
                 _buildSectionHeader('logout'),
                 _buildSettingsListItem(
-                  title: 'logout'.tr(),
+                  title: 'logout',
                   icon: Icons.logout,
                   onTap: () async {
                     final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
                       context,
-                      'logout'.tr(),
-                      'logout_confirm'.tr(),
+                      'logout',
+                      'logout_confirm',
                     );
 
                     if (confirmLogout == true) {
                       try {
                         await FirebaseAuth.instance.signOut();
                         if (mounted) {
-                          MessageUtils.showSuccessMessage(context, 'logout_success'.tr());
+                          MessageUtils.showSuccessMessage(context, 'logout_success');
                           Navigator.pushReplacementNamed(context, '/login');
                         }
                       } catch (e) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('logout_error'.tr(args: [e.toString()]))),
+                            SnackBar(content: Text('logout_error')),
                           );
                         }
                       }
