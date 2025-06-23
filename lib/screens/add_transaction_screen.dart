@@ -13,6 +13,7 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart'; // New impor
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'categories_manage_screen.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   final ExpenseTransaction? transaction; // Optional: transaction to edit
@@ -36,6 +37,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _avatarUrl;
   bool _isLoadingAvatar = true;
   User? _currentUser;
+  bool _isManageCategoriesHovered = false; // Added for manage categories button hover state
+  Future<List<Category>>? _categoriesFuture;
 
   // Define text styles using Google Fonts
   TextStyle get _appBarTitle => GoogleFonts.poppins(
@@ -83,6 +86,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: Theme.of(context).colorScheme.onPrimary, // Adjusted for theme
+  );
+
+  TextStyle get _smallButtonText => GoogleFonts.poppins(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: Theme.of(context).colorScheme.onSecondary, // Adjusted for secondary theme
   );
 
   // Currency formatter for amount input
@@ -142,6 +151,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     super.initState();
     _currentUser = FirebaseAuth.instance.currentUser;
     _setupAvatarListener();
+    _categoriesFuture = _firebaseService.getCategories().first;
     if (widget.transaction != null) {
       // Pre-fill form fields if editing an existing transaction
       final transaction = widget.transaction!;
@@ -408,10 +418,57 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                _buildTypeSelection(),
+                Center(
+                  child: _buildTypeSelection(),
+                ),
                 const SizedBox(height: 16),
-                _buildCategoryChips(),
-                const SizedBox(height: 16),
+                Center(
+                  child: _buildCategoryChips(),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: _buildHoverableCard(
+                    isHovered: _isManageCategoriesHovered,
+                    onHoverChanged: (hover) {
+                      setState(() {
+                        _isManageCategoriesHovered = hover;
+                      });
+                    },
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final changed = await Navigator.push(
+                          context,
+                          _slideRoute(const CategoriesManageScreen(popAfterChange: true)),
+                        );
+                        if (changed == true) {
+                          setState(() {
+                            _categoriesFuture = _firebaseService.getCategories().first;
+                            _selectedCategory = null;
+                          });
+                        }
+                      },
+                      icon: Icon(
+                        Icons.category,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.onSecondary,
+                      ),
+                      label: Text(
+                        'Manage Categories',
+                        style: _smallButtonText,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.secondary,
+                        foregroundColor: Theme.of(context).colorScheme.onSecondary,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 2,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 _buildDatePickerField(context),
                 const SizedBox(height: 32),
                 Center(
@@ -436,14 +493,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
                 ),
                 SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-                TextButton(
-                  onPressed: _clearForm,
-                  child: Text(
-                    'Clear Form',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w500,
+                Center(
+                  child: TextButton(
+                    onPressed: _clearForm,
+                    child: Text(
+                      'Clear Form',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),
@@ -503,7 +562,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Widget _buildCategoryChips() {
     return FutureBuilder<List<Category>>(
-      future: _firebaseService.getCategories().first, // Get categories once
+      future: _categoriesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -538,10 +597,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
         }
 
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        return Center(
           child: Wrap(
+            alignment: WrapAlignment.center,
             spacing: 8.0,
+            runSpacing: 8.0,
             children: filteredCategories.map((category) {
               final bool isSelected = _selectedCategory?.id == category.id;
               final bool isHovered = _isCategoryChipHovered[category.id] ?? false;
@@ -626,4 +686,4 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       },
     );
   }
-} 
+}

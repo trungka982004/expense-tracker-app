@@ -41,12 +41,12 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
   TextStyle get _drawerTitle => GoogleFonts.poppins(
         fontSize: 24,
         fontWeight: FontWeight.bold,
-        color: Colors.blue[800],
+        color: Theme.of(context).colorScheme.primary,
       );
 
   TextStyle get _inputLabel => GoogleFonts.poppins(
         fontSize: 14,
-        color: Colors.grey[700],
+        color: Theme.of(context).textTheme.bodyMedium?.color,
       );
 
   InputDecoration _commonInputDecoration({required String labelText}) {
@@ -58,14 +58,14 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.blue[300]!, width: 1),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.3), width: 1),
       ),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).cardColor,
     );
   }
 
@@ -220,7 +220,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Form(
@@ -241,7 +241,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
                 children: [
                   CircleAvatar(
                     radius: 60,
-                    backgroundColor: Colors.blue[200],
+                    backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
                     backgroundImage: _imageBytes != null
                         ? MemoryImage(_imageBytes!)
                         : ImageUtils.getImageProvider(_selectedAvatarUrl),
@@ -249,7 +249,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
                         ? Icon(
                             Icons.person,
                             size: 60,
-                            color: Colors.blue[700],
+                            color: Theme.of(context).colorScheme.primary,
                           )
                         : null,
                   ),
@@ -258,11 +258,11 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
                     right: 0,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.blue[700],
+                        color: Theme.of(context).colorScheme.primary,
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.camera_alt, color: Colors.white),
+                        icon: Icon(Icons.camera_alt, color: Theme.of(context).colorScheme.onPrimary),
                         onPressed: _pickImage,
                       ),
                     ),
@@ -273,11 +273,11 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
                       right: 0,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.red[700],
+                          color: Theme.of(context).colorScheme.error,
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                          icon: Icon(Icons.close, color: Theme.of(context).colorScheme.onError, size: 18),
                           onPressed: () {
                             setState(() {
                               _selectedAvatarUrl = null;
@@ -319,7 +319,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
             ElevatedButton(
               onPressed: _isLoading ? null : _saveChanges,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue[700],
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -339,7 +339,7 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     ),
             ),

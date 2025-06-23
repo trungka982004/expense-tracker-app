@@ -6,6 +6,7 @@ class Category {
   final String name;
   final String type; // 'Expense' or 'Income'
   final DateTime createdAt;
+  final double? limit;
 
   Category({
     required this.id,
@@ -13,6 +14,7 @@ class Category {
     required this.name,
     required this.type,
     required this.createdAt,
+    this.limit,
   });
 
   Map<String, dynamic> toMap() {
@@ -22,6 +24,7 @@ class Category {
       'name': name,
       'type': type,
       'createdAt': Timestamp.fromDate(createdAt),
+      if (limit != null) 'limit': limit,
     };
   }
 
@@ -46,6 +49,7 @@ class Category {
       name: map['name']?.toString() ?? '',
       type: map['type']?.toString() ?? 'Expense',
       createdAt: parsedDate,
+      limit: map['limit'] != null ? (map['limit'] as num).toDouble() : null,
     );
   }
 

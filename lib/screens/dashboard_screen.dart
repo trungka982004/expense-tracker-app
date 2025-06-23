@@ -12,6 +12,13 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/models/category.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'package:expense_tracker_aapp/screens/add_transaction_screen.dart';
+import 'package:expense_tracker_aapp/screens/categories_manage_screen.dart';
+import 'package:expense_tracker_aapp/screens/settings_screen.dart';
+import 'package:expense_tracker_aapp/screens/budget_screen.dart';
+import 'package:expense_tracker_aapp/screens/analysis_screen.dart';
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
+import 'dart:ui';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -33,7 +40,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const double _horizontalPadding = 16.0;
   static const double _verticalSpacing = 16.0;
   static const double _cardBorderRadius = 12.0;
-  static const double _cardElevation = 2.0;
+  static const double _cardElevation = 4.0;
 
   @override
   void initState() {
@@ -246,23 +253,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Improved responsive chart sizing
         double chartSize;
         if (constraints.maxWidth > 900) {
-          // Large screens (tablets, desktop)
           chartSize = 350;
         } else if (constraints.maxWidth > 600) {
-          // Medium screens
           chartSize = 300;
         } else if (constraints.maxWidth > 400) {
-          // Small tablets
           chartSize = constraints.maxWidth * 0.7;
         } else {
-          // Mobile phones
           chartSize = constraints.maxWidth * 0.8;
         }
         
-        // Ensure minimum and maximum sizes
         chartSize = chartSize.clamp(200.0, 400.0);
         
         return Center(
@@ -295,387 +296,571 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // Define shortcut items
+  List<Map<String, dynamic>> _getShortcuts() {
+    return [
+      {
+        'title': 'Transactions',
+        'icon': Icons.receipt_long,
+        'screen': const TransactionsScreen(),
+      },
+      {
+        'title': 'Add Transaction',
+        'icon': Icons.add_circle,
+        'screen': const AddTransactionScreen(),
+      },
+      {
+        'title': 'Categories',
+        'icon': Icons.category,
+        'screen': const CategoriesManageScreen(),
+      },
+      {
+        'title': 'Settings',
+        'icon': Icons.settings,
+        'screen': const SettingsScreen(),
+      },
+      {
+        'title': 'Budget',
+        'icon': Icons.account_balance,
+        'screen': const BudgetScreen(),
+      },
+      {
+        'title': 'Analysis',
+        'icon': Icons.analytics,
+        'screen': const AnalysisScreen(),
+      },
+    ];
+  }
+
+  // Build shortcut card widget
+  Widget _buildShortcutCard(String title, IconData icon, Widget screen, double cardWidth) {
+    double iconSize = cardWidth > 100 ? 32.0 : 24.0;
+    double fontSize = cardWidth > 100 ? 14.0 : 12.0;
+
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => screen),
+        );
+      },
+      borderRadius: BorderRadius.circular(_cardBorderRadius),
+      child: Card(
+        elevation: _cardElevation,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_cardBorderRadius),
+        ),
+        color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.95),
+        child: SizedBox(
+          width: cardWidth,
+          height: cardWidth * 1.2, // Slightly taller to accommodate text
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: iconSize,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).textTheme.titleMedium?.color,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: CustomAppBar(title: 'DASHBOARD'),
-      body: StreamBuilder<List<ExpenseTransaction>>(
-        stream: _transactionsStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
-                  const SizedBox(height: 10),
-                  Text(
-                    'no_transactions_found_for_this_month',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      color: Theme.of(context).textTheme.bodyMedium?.color,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: StreamBuilder<List<ExpenseTransaction>>(
+          stream: _transactionsStream,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.info_outline, color: Theme.of(context).iconTheme.color, size: 50),
+                    const SizedBox(height: 10),
+                    Text(
+                      'no_transactions_found_for_this_month',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        color: Theme.of(context).textTheme.bodyMedium?.color,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          } else {
-            final transactions = snapshot.data!;
-            double totalIncome = 0;
-            double totalExpenses = 0;
+                  ],
+                ),
+              );
+            } else {
+              final transactions = snapshot.data!;
+              double totalIncome = 0;
+              double totalExpenses = 0;
 
-            for (var transaction in transactions) {
-              if (transaction.type == 'Income') {
-                totalIncome += transaction.amount;
-              } else {
-                totalExpenses += transaction.amount;
+              for (var transaction in transactions) {
+                if (transaction.type == 'Income') {
+                  totalIncome += transaction.amount;
+                } else {
+                  totalExpenses += transaction.amount;
+                }
               }
-            }
 
-            final balance = totalIncome - totalExpenses;
+              final balance = totalIncome - totalExpenses;
 
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(_horizontalPadding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Month selector card
-                        Card(
-                          elevation: _cardElevation,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(_cardBorderRadius),
-                          ),
-                          color: Theme.of(context).cardColor,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Current Month: $_selectedMonth',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Theme.of(context).textTheme.titleLarge?.color,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
-                                  onPressed: () => _selectMonth(context),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                ),
-                              ],
+              return CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(_horizontalPadding),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Month selector card
+                          Card(
+                            elevation: _cardElevation,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(_cardBorderRadius),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: _verticalSpacing),
-                        
-                        // Summary cards
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8.0),
+                            color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.95),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
                               child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
-                                    child: _buildSummaryCard(
-                                      'income',
-                                      totalIncome,
-                                      Colors.green[600]!,
-                                      Icons.arrow_upward,
-                                      constraints.maxWidth,
-                                    ),
-                                  ),
-                                  SizedBox(width: 12),
-                                  Expanded(
-                                    child: _buildSummaryCard(
-                                      'expenses',
-                                      totalExpenses,
-                                      Colors.red[600]!,
-                                      Icons.arrow_downward,
-                                      constraints.maxWidth,
-                                    ),
-                                  ),
-                                  SizedBox(width: 12),
-                                  Expanded(
-                                    child: _buildSummaryCard(
-                                      'balance',
-                                      balance,
-                                      Colors.orange[700]!,
-                                      Icons.account_balance_wallet,
-                                      constraints.maxWidth,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: _verticalSpacing),
-                        
-                        // Pie chart card
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            double cardPadding = constraints.maxWidth > 900
-                                ? 32.0
-                                : constraints.maxWidth > 600
-                                    ? 24.0
-                                    : 16.0;
-                            double titleFontSize = constraints.maxWidth > 600 ? 22 : 18;
-                            return Card(
-                              elevation: _cardElevation,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(_cardBorderRadius),
-                              ),
-                              color: Theme.of(context).cardColor,
-                              child: Padding(
-                                padding: EdgeInsets.all(cardPadding),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Expense Distribution',
+                                    child: Text(
+                                      'Current Month: $_selectedMonth',
                                       style: GoogleFonts.poppins(
-                                        fontSize: titleFontSize,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
                                         color: Theme.of(context).textTheme.titleLarge?.color,
                                       ),
                                     ),
-                                    SizedBox(height: cardPadding / 2),
-                                    Center(
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth: constraints.maxWidth > 900
-                                              ? 400
-                                              : constraints.maxWidth > 600
-                                                  ? 350
-                                                  : constraints.maxWidth * 0.9,
-                                          maxHeight: constraints.maxWidth > 900
-                                              ? 400
-                                              : constraints.maxWidth > 600
-                                                  ? 350
-                                                  : constraints.maxWidth * 0.9,
-                                        ),
-                                        child: _buildPieChart(transactions),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
+                                    onPressed: () => _selectMonth(context),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: _verticalSpacing),
+
+                          // Summary cards
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildSummaryCard(
+                                        'income',
+                                        totalIncome,
+                                        Colors.green[600]!,
+                                        Icons.arrow_upward,
+                                        constraints.maxWidth,
+                                      ),
+                                    ),
+                                    SizedBox(width: 12),
+                                    Expanded(
+                                      child: _buildSummaryCard(
+                                        'expenses',
+                                        totalExpenses,
+                                        Colors.red[600]!,
+                                        Icons.arrow_downward,
+                                        constraints.maxWidth,
+                                      ),
+                                    ),
+                                    SizedBox(width: 12),
+                                    Expanded(
+                                      child: _buildSummaryCard(
+                                        'balance',
+                                        balance,
+                                        Colors.orange[700]!,
+                                        Icons.account_balance_wallet,
+                                        constraints.maxWidth,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: _verticalSpacing),
-                        
-                        // Recent transactions header
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Recent Transactions',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Theme.of(context).textTheme.titleLarge?.color,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => const TransactionsScreen()),
-                                );
-                              },
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                'See all',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w500,
+                              );
+                            },
+                          ),
+                          const SizedBox(height: _verticalSpacing),
+
+                          // Pie chart card
+                          _buildBudgetCardSection(context),
+                          const SizedBox(height: _verticalSpacing),
+
+                          // Shortcuts section
+                          Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(_cardBorderRadius),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: Theme.of(context).brightness == Brightness.dark
+                                            ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                            : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(_cardBorderRadius),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.07),
+                                          blurRadius: 12,
+                                          offset: Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    width: double.infinity,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                              Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Quick Access',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Theme.of(context).textTheme.titleLarge?.color,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        // Calculate card width for 3 cards in a row
+                                        double availableWidth = constraints.maxWidth - 2 * _horizontalPadding;
+                                        double cardWidth = (availableWidth - 32) / 3; // 32 for spacing between 3 cards
+                                        return Column(
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                              children: [
+                                                _buildShortcutCard(
+                                                  _getShortcuts()[0]['title'],
+                                                  _getShortcuts()[0]['icon'],
+                                                  _getShortcuts()[0]['screen'],
+                                                  cardWidth,
+                                                ),
+                                                _buildShortcutCard(
+                                                  _getShortcuts()[1]['title'],
+                                                  _getShortcuts()[1]['icon'],
+                                                  _getShortcuts()[1]['screen'],
+                                                  cardWidth,
+                                                ),
+                                                _buildShortcutCard(
+                                                  _getShortcuts()[2]['title'],
+                                                  _getShortcuts()[2]['icon'],
+                                                  _getShortcuts()[2]['screen'],
+                                                  cardWidth,
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 16),
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                              children: [
+                                                _buildShortcutCard(
+                                                  _getShortcuts()[3]['title'],
+                                                  _getShortcuts()[3]['icon'],
+                                                  _getShortcuts()[3]['screen'],
+                                                  cardWidth,
+                                                ),
+                                                _buildShortcutCard(
+                                                  _getShortcuts()[4]['title'],
+                                                  _getShortcuts()[4]['icon'],
+                                                  _getShortcuts()[4]['screen'],
+                                                  cardWidth,
+                                                ),
+                                                _buildShortcutCard(
+                                                  _getShortcuts()[5]['title'],
+                                                  _getShortcuts()[5]['icon'],
+                                                  _getShortcuts()[5]['screen'],
+                                                  cardWidth,
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: _verticalSpacing),
+
+                          // Recent transactions header
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Recent Transactions',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(context).textTheme.titleLarge?.color,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (context) => const TransactionsScreen()),
+                                  );
+                                },
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(
+                                  'See all',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final transaction = transactions[index];
-                      final currencyProvider = Provider.of<CurrencyProvider>(context);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
-                        child: Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(_cardBorderRadius),
-                          ),
-                          elevation: _cardElevation,
-                          color: Theme.of(context).cardColor,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                // Responsive layout for transaction cards
-                                if (constraints.maxWidth > 600) {
-                                  // Wider layout for tablets/desktop
-                                  return Row(
-                                    children: [
-                                      Container(
-                                        width: 50,
-                                        height: 50,
-                                        decoration: BoxDecoration(
-                                          color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                                          color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                          size: 24,
-                                        ),
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final transaction = transactions[index];
+                        final currencyProvider = Provider.of<CurrencyProvider>(context);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+                          child: Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(_cardBorderRadius),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: Theme.of(context).brightness == Brightness.dark
+                                            ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                            : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
                                       ),
-                                      const SizedBox(width: 20),
-                                      Expanded(
-                                        flex: 2,
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              transaction.description,
-                                              style: GoogleFonts.poppins(
-                                                fontWeight: FontWeight.w500,
-                                                fontSize: 18,
-                                                color: Theme.of(context).textTheme.titleMedium?.color,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              DateFormat('dd MMMM yyyy').format(transaction.date),
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 14,
-                                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                                              ),
-                                            ),
-                                          ],
+                                      borderRadius: BorderRadius.circular(_cardBorderRadius),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.07),
+                                          blurRadius: 12,
+                                          offset: Offset(0, 4),
                                         ),
-                                      ),
-                                      Expanded(
-                                        flex: 1,
-                                        child: Text(
-                                          transaction.category,
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 14,
-                                            color: Theme.of(context).textTheme.bodyMedium?.color,
+                                      ],
+                                    ),
+                                    width: double.infinity,
+                                    height: null,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    if (constraints.maxWidth > 600) {
+                                      return Row(
+                                        children: [
+                                          Container(
+                                            width: 50,
+                                            height: 50,
+                                            decoration: BoxDecoration(
+                                              color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                              color: transaction.type == 'Income'
+                                                  ? (Theme.of(context).brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                  : (Theme.of(context).brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                              size: 24,
+                                            ),
                                           ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
-                                        style: GoogleFonts.poppins(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 18,
-                                          color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                } else {
-                                  // Compact layout for mobile
-                                  return Row(
-                                    children: [
-                                      Container(
-                                        width: 40,
-                                        height: 40,
-                                        decoration: BoxDecoration(
-                                          color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                                          color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                          size: 20,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              transaction.description,
-                                              style: GoogleFonts.poppins(
-                                                fontWeight: FontWeight.w500,
-                                                fontSize: 16,
-                                                color: Theme.of(context).textTheme.titleMedium?.color,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
+                                          const SizedBox(width: 20),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  transaction.description,
+                                                  style: GoogleFonts.poppins(
+                                                    fontWeight: FontWeight.w500,
+                                                    fontSize: constraints.maxWidth > 600 ? 18 : 16,
+                                                    color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).textTheme.titleMedium?.color : Colors.black87,
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  DateFormat('dd MMMM yyyy').format(transaction.date),
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: constraints.maxWidth > 600 ? 14 : 12,
+                                                    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey[300] : Colors.grey[700],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              DateFormat('dd MMMM yyyy').format(transaction.date),
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 12,
-                                                color: Theme.of(context).textTheme.bodyMedium?.color,
-                                              ),
-                                            ),
-                                            Text(
+                                          ),
+                                          Expanded(
+                                            flex: 1,
+                                            child: Text(
                                               transaction.category,
                                               style: GoogleFonts.poppins(
-                                                fontSize: 13,
-                                                color: Theme.of(context).textTheme.bodyMedium?.color,
+                                                fontSize: 14,
+                                                color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).textTheme.bodyMedium?.color : Colors.blueGrey[700],
                                               ),
+                                              textAlign: TextAlign.center,
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      Text(
-                                        '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
-                                        style: GoogleFonts.poppins(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 16,
-                                          color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                }
-                              },
-                            ),
+                                          ),
+                                          Text(
+                                            '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
+                                            style: GoogleFonts.poppins(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: constraints.maxWidth > 600 ? 18 : 16,
+                                              color: transaction.type == 'Income'
+                                                  ? (Theme.of(context).brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                  : (Theme.of(context).brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    } else {
+                                      return Row(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                              color: transaction.type == 'Income'
+                                                  ? (Theme.of(context).brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                  : (Theme.of(context).brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                              size: 20,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 16),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  transaction.description,
+                                                  style: GoogleFonts.poppins(
+                                                    fontWeight: FontWeight.w500,
+                                                    fontSize: constraints.maxWidth > 600 ? 18 : 16,
+                                                    color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).textTheme.titleMedium?.color : Colors.black87,
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  DateFormat('dd MMMM yyyy').format(transaction.date),
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: constraints.maxWidth > 600 ? 14 : 12,
+                                                    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey[300] : Colors.grey[700],
+                                                  ),
+                                                ),
+                                                Text(
+                                                  transaction.category,
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: 14,
+                                                    color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).textTheme.bodyMedium?.color : Colors.blueGrey[700],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Text(
+                                            '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
+                                            style: GoogleFonts.poppins(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: constraints.maxWidth > 600 ? 18 : 16,
+                                              color: transaction.type == 'Income'
+                                                  ? (Theme.of(context).brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                  : (Theme.of(context).brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      );
-                    },
-                    childCount: transactions.take(5).length,
+                        );
+                      },
+                      childCount: transactions.take(5).length,
+                    ),
                   ),
-                ),
-              ],
-            );
-          }
-        },
+                ],
+              );
+            }
+          },
+        ),
       ),
     );
   }
@@ -683,7 +868,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildSummaryCard(String key, double amount, Color color, IconData icon, double maxWidth) {
     final currencyProvider = Provider.of<CurrencyProvider>(context);
     
-    // Improved responsive sizing
     double cardWidth;
     double fontSize;
     double iconSize;
@@ -706,7 +890,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       iconSize = 24;
     }
 
-    // Assign color based on card type key
     Color cardColor = Theme.of(context).cardColor;
     Color borderColor = color;
     Color iconColor = color;
@@ -772,6 +955,191 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBudgetCardSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+    final PageController _pageController = PageController();
+    return StreamBuilder<List<Category>>(
+      stream: _firebaseService.getCategories(),
+      builder: (context, catSnapshot) {
+        if (catSnapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (catSnapshot.hasError) {
+          return Center(child: Text('Error: ${catSnapshot.error}'));
+        }
+        final allBudgets = (catSnapshot.data ?? []).where((c) => c.limit != null).toList();
+        if (allBudgets.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Center(child: Text('No budgets set. Create a new budget!', style: GoogleFonts.poppins(fontSize: 16))),
+          );
+        }
+        return StreamBuilder<List<ExpenseTransaction>>(
+          stream: _firebaseService.getTransactions(),
+          builder: (context, txSnapshot) {
+            if (txSnapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (txSnapshot.hasError) {
+              return Center(child: Text('Error: ${txSnapshot.error}'));
+            }
+            final transactions = txSnapshot.data ?? [];
+            final now = DateTime.now();
+            // Calculate spent for each budget (this month only)
+            List<Map<String, dynamic>> budgetWithSpent = allBudgets.map((cat) {
+              final spent = transactions
+                  .where((tx) =>
+                      tx.category == cat.name &&
+                      tx.type == cat.type &&
+                      tx.date.year == now.year &&
+                      tx.date.month == now.month)
+                  .fold(0.0, (sum, tx) => sum + tx.amount);
+              final percent = cat.limit! > 0 ? spent / cat.limit! : 0.0;
+              return {
+                'category': cat,
+                'spent': spent,
+                'percent': percent,
+              };
+            }).toList();
+            // Split by type
+            final incomeBudgets = budgetWithSpent.where((b) => (b['category'] as Category).type == 'Income').toList();
+            final expenseBudgets = budgetWithSpent.where((b) => (b['category'] as Category).type == 'Expense').toList();
+            // Sort by how close to limit (descending)
+            incomeBudgets.sort((a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
+            expenseBudgets.sort((a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
+            // Take top 2 from each
+            final topBudgets = [...incomeBudgets.take(2), ...expenseBudgets.take(2)];
+            if (topBudgets.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Center(child: Text('No budgets to display.', style: GoogleFonts.poppins(fontSize: 16))),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Budgets', style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold)),
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => BudgetScreen()));
+                      },
+                      icon: Icon(Icons.add, size: 18),
+                      label: Text('ADD NEW', style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                      style: TextButton.styleFrom(foregroundColor: theme.colorScheme.primary),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  height: 210,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: topBudgets.length,
+                    itemBuilder: (context, index) {
+                      final cat = topBudgets[index]['category'] as Category;
+                      final spent = topBudgets[index]['spent'] as double;
+                      final percent = topBudgets[index]['percent'] as double;
+                      final percentColor = cat.type == 'Income' ? Colors.green : Colors.red;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              colors: [
+                                theme.colorScheme.primary.withOpacity(0.85),
+                                theme.colorScheme.secondary.withOpacity(0.7),
+                                theme.colorScheme.primaryContainer.withOpacity(0.6),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black12,
+                                blurRadius: 8,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(20.0),
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        cat.name,
+                                        style: GoogleFonts.poppins(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: Icon(Icons.more_horiz, color: Colors.white),
+                                        onPressed: () {
+                                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => BudgetScreen()));
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: 24),
+                                  Text(
+                                    '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${currencyProvider.convert(cat.limit!).toStringAsFixed(0)}',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      letterSpacing: 1,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    'This Month',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white70,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(height: 12),
+                Center(
+                  child: SmoothPageIndicator(
+                    controller: _pageController,
+                    count: topBudgets.length,
+                    effect: WormEffect(
+                      dotColor: Colors.grey.shade300,
+                      activeDotColor: theme.colorScheme.primary,
+                      dotHeight: 8,
+                      dotWidth: 8,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );

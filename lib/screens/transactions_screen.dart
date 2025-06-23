@@ -13,6 +13,7 @@ import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
+import 'dart:ui';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -24,7 +25,8 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   final FirebaseService _firebaseService = FirebaseService();
   String _selectedType = 'All'; // Default to show all transactions
-  Category? _selectedCategory; // Change type to Category?
+  String _selectedFilter = 'Today'; // Default period filter
+  Category? _selectedCategory; // For category filtering
 
   // Consistent spacing constants
   static const double _horizontalPadding = 16.0;
@@ -70,6 +72,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         color: Theme.of(context).textTheme.bodyMedium?.color,
       );
 
+  TextStyle get _filterLabel => GoogleFonts.poppins(
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).colorScheme.onPrimary,
+      );
+
+  TextStyle get _typeFilterLabel => GoogleFonts.poppins(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).textTheme.bodyMedium?.color,
+      );
+
   InputDecoration _commonInputDecoration({required String labelText}) {
     return InputDecoration(
       labelText: labelText,
@@ -92,7 +106,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  // Function to handle transaction deletion
   Future<void> _deleteTransaction(ExpenseTransaction transaction) async {
     final bool confirmDelete = await showDialog(
       context: context,
@@ -134,7 +147,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
   }
 
-  // Function to handle transaction editing
   void _editTransaction(ExpenseTransaction transaction) async {
     final result = await Navigator.push(
       context,
@@ -147,64 +159,175 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: CustomAppBar(title: 'TRANSACTIONS'),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(_horizontalPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildResponsiveFilterSection(constraints.maxWidth),
-                      const SizedBox(height: _verticalSpacing),
-                    ],
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(_horizontalPadding),
+                    child: StreamBuilder<List<ExpenseTransaction>>(
+                      stream: _firebaseService.getTransactions(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        if (snapshot.hasError) {
+                          return Center(child: Text('Error: \\${snapshot.error}'));
+                        }
+                        final transactions = snapshot.data ?? [];
+                        double totalIncome = 0;
+                        double totalExpenses = 0;
+                        for (var transaction in transactions) {
+                          if (transaction.type == 'Income') {
+                            totalIncome += transaction.amount;
+                          } else if (transaction.type == 'Expense') {
+                            totalExpenses += transaction.amount;
+                          }
+                        }
+                        final balance = totalIncome - totalExpenses;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildFilterSection(balance),
+                            const SizedBox(height: _verticalSpacing),
+                            _buildTypeFilterSection(constraints.maxWidth),
+                            const SizedBox(height: _verticalSpacing),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
-                sliver: StreamBuilder<List<ExpenseTransaction>>(
-                  stream: _firebaseService.getTransactions(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const SliverToBoxAdapter(
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+                  sliver: StreamBuilder<List<ExpenseTransaction>>(
+                    stream: _firebaseService.getTransactions(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const SliverToBoxAdapter(
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
 
-                    if (snapshot.hasError) {
-                      return SliverToBoxAdapter(
-                        child: Center(
-                          child: Text('Error: ${snapshot.error}', style: _transactionCategory.copyWith(color: Theme.of(context).colorScheme.error)),
-                        ),
-                      );
-                    }
+                      if (snapshot.hasError) {
+                        return SliverToBoxAdapter(
+                          child: Center(
+                            child: Text('Error: \\${snapshot.error}', style: _transactionCategory.copyWith(color: Theme.of(context).colorScheme.error)),
+                          ),
+                        );
+                      }
 
-                    final transactions = snapshot.data ?? [];
-                    return _buildResponsiveTransactionList(transactions, _selectedType, _selectedCategory, constraints.maxWidth);
-                  },
+                      final transactions = snapshot.data ?? [];
+                      return _buildResponsiveTransactionList(transactions, _selectedType, _selectedFilter, _selectedCategory, constraints.maxWidth);
+                    },
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildResponsiveFilterSection(double maxWidth) {
+  Widget _buildFilterSection(double balance) {
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
+    return Container(
+      padding: const EdgeInsets.all(12.0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary,
+        borderRadius: BorderRadius.circular(_cardBorderRadius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Total Balance',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+              Icon(Icons.arrow_drop_up, color: Theme.of(context).colorScheme.onPrimary),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${currencyProvider.currencySymbol}${currencyProvider.convert(balance).toStringAsFixed(2)}',
+            style: GoogleFonts.poppins(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildFilterButton('Today'),
+              _buildFilterButton('Weekly'),
+              _buildFilterButton('Monthly'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterButton(String label) {
+    final isSelected = _selectedFilter == label;
+    return GestureDetector(
+      onTap: () {
+        if (mounted) {
+          setState(() {
+            _selectedFilter = label;
+          });
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? Theme.of(context).colorScheme.onPrimary.withOpacity(0.2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onPrimary.withOpacity(0.5),
+          ),
+        ),
+        child: Text(
+          label,
+          style: _filterLabel.copyWith(
+            color: isSelected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTypeFilterSection(double maxWidth) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          'Filter Transactions',
+          'Filter by Type',
           style: GoogleFonts.poppins(
-            fontSize: maxWidth > 600 ? 22 : 18,
+            fontSize: maxWidth > 600 ? 18 : 16,
             fontWeight: FontWeight.bold,
             color: Theme.of(context).textTheme.titleLarge?.color,
           ),
@@ -218,21 +341,52 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             children: [
               FilterChip(
                 label: Text(
+                  'All',
+                  style: _typeFilterLabel.copyWith(
+                    color: _selectedType == 'All'
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : Theme.of(context).textTheme.bodyMedium?.color,
+                  ),
+                ),
+                selected: _selectedType == 'All',
+                onSelected: (selected) {
+                  if (mounted) {
+                    setState(() {
+                      _selectedType = 'All';
+                      _selectedCategory = null;
+                    });
+                  }
+                },
+                backgroundColor: Theme.of(context).cardColor,
+                selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                side: BorderSide(
+                  color: _selectedType == 'All'
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                ),
+                padding: EdgeInsets.symmetric(horizontal: maxWidth > 600 ? 20 : 12, vertical: maxWidth > 600 ? 12 : 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              FilterChip(
+                label: Text(
                   'Income',
-                  style: GoogleFonts.poppins(
+                  style: _typeFilterLabel.copyWith(
                     color: _selectedType == 'Income'
                         ? Theme.of(context).colorScheme.onPrimary
                         : Theme.of(context).textTheme.bodyMedium?.color,
-                    fontWeight: FontWeight.w500,
-                    fontSize: maxWidth > 600 ? 18 : 14,
                   ),
                 ),
                 selected: _selectedType == 'Income',
                 onSelected: (selected) {
-                  setState(() {
-                    _selectedType = 'Income';
-                    _selectedCategory = null;
-                  });
+                  if (mounted) {
+                    setState(() {
+                      _selectedType = 'Income';
+                      _selectedCategory = null;
+                    });
+                  }
                 },
                 backgroundColor: Theme.of(context).cardColor,
                 selectedColor: Colors.green[600],
@@ -250,20 +404,20 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               FilterChip(
                 label: Text(
                   'Expense',
-                  style: GoogleFonts.poppins(
+                  style: _typeFilterLabel.copyWith(
                     color: _selectedType == 'Expense'
                         ? Theme.of(context).colorScheme.onPrimary
                         : Theme.of(context).textTheme.bodyMedium?.color,
-                    fontWeight: FontWeight.w500,
-                    fontSize: maxWidth > 600 ? 18 : 14,
                   ),
                 ),
                 selected: _selectedType == 'Expense',
                 onSelected: (selected) {
-                  setState(() {
-                    _selectedType = 'Expense';
-                    _selectedCategory = null;
-                  });
+                  if (mounted) {
+                    setState(() {
+                      _selectedType = 'Expense';
+                      _selectedCategory = null;
+                    });
+                  }
                 },
                 backgroundColor: Theme.of(context).cardColor,
                 selectedColor: Colors.red[600],
@@ -281,15 +435,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               FilterChip(
                 label: Text(
                   'Categories',
-                  style: GoogleFonts.poppins(
-                    color: (_selectedType == 'All' && _selectedCategory != null)
+                  style: _typeFilterLabel.copyWith(
+                    color: _selectedCategory != null
                         ? Theme.of(context).colorScheme.onPrimary
                         : Theme.of(context).textTheme.bodyMedium?.color,
-                    fontWeight: FontWeight.w500,
-                    fontSize: maxWidth > 600 ? 18 : 14,
                   ),
                 ),
-                selected: _selectedType == 'All' && _selectedCategory != null,
+                selected: _selectedCategory != null,
                 onSelected: (selected) {
                   _showCategoryDrawer();
                 },
@@ -297,7 +449,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 selectedColor: Colors.orange[700],
                 checkmarkColor: Theme.of(context).colorScheme.onPrimary,
                 side: BorderSide(
-                  color: (_selectedType == 'All' && _selectedCategory != null)
+                  color: _selectedCategory != null
                       ? Colors.orange[700]!
                       : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                 ),
@@ -368,10 +520,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           ),
                         ),
                         onTap: () {
-                          setState(() {
-                            _selectedCategory = category;
-                            _selectedType = 'All';
-                          });
+                          if (mounted) {
+                            setState(() {
+                              _selectedCategory = category;
+                              _selectedType = 'All'; // Reset to show all when selecting category
+                            });
+                          }
                           Navigator.pop(context);
                         },
                       );
@@ -386,13 +540,30 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Widget _buildResponsiveTransactionList(List<ExpenseTransaction> transactions, String typeFilter, Category? categoryFilter, double maxWidth) {
+  Widget _buildResponsiveTransactionList(List<ExpenseTransaction> transactions, String typeFilter, String periodFilter, Category? categoryFilter, double maxWidth) {
     List<ExpenseTransaction> filteredTransactions = transactions;
 
-    if (typeFilter != 'All') {
-      filteredTransactions = filteredTransactions.where((t) => t.type == typeFilter).toList();
+    // Apply type filter first (independent of period)
+    if (typeFilter == 'Income') {
+      filteredTransactions = filteredTransactions.where((t) => t.type == 'Income').toList();
+    } else if (typeFilter == 'Expense') {
+      filteredTransactions = filteredTransactions.where((t) => t.type == 'Expense').toList();
     }
 
+    // Apply period filter only if type is not 'All'
+    if (typeFilter != 'All') {
+      DateTime now = DateTime.now();
+      if (periodFilter == 'Today') {
+        filteredTransactions = filteredTransactions.where((t) => DateTime(t.date.year, t.date.month, t.date.day) == DateTime(now.year, now.month, now.day)).toList();
+      } else if (periodFilter == 'Weekly') {
+        DateTime startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+        filteredTransactions = filteredTransactions.where((t) => t.date.isAfter(startOfWeek) && t.date.isBefore(now.add(const Duration(days: 1)))).toList();
+      } else if (periodFilter == 'Monthly') {
+        filteredTransactions = filteredTransactions.where((t) => t.date.year == now.year && t.date.month == now.month).toList();
+      }
+    }
+
+    // Apply category filter
     if (categoryFilter != null) {
       filteredTransactions = filteredTransactions.where((t) => t.category == categoryFilter.name).toList();
     }
@@ -496,125 +667,145 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 }
                 return false;
               },
-              child: Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                elevation: _cardElevation,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(_cardBorderRadius),
-                ),
-                color: Theme.of(context).cardColor,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Responsive layout for transaction cards
-                      if (maxWidth > 600) {
-                        // Wider layout for tablets/desktop
-                        return Row(
-                          children: [
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    transaction.description,
-                                    style: _transactionDescription.copyWith(fontSize: 18),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    DateFormat('dd MMMM yyyy').format(transaction.date),
-                                    style: _transactionDate.copyWith(fontSize: 14),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              flex: 1,
-                              child: Text(
-                                transaction.category,
-                                style: _transactionCategory.copyWith(fontSize: 14),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            Text(
-                              '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
-                              style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 18,
-                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                              ),
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(_cardBorderRadius),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: Theme.of(context).brightness == Brightness.dark
+                                ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(_cardBorderRadius),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.07),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
                             ),
                           ],
-                        );
-                      } else {
-                        // Compact layout for mobile
-                        return Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    transaction.description,
-                                    style: _transactionDescription,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    DateFormat('dd MMMM yyyy').format(transaction.date),
-                                    style: _transactionDate,
-                                  ),
-                                  Text(
-                                    transaction.category,
-                                    style: _transactionCategory,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
-                              style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                                color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
-                              ),
-                            ),
-                          ],
-                        );
-                      }
-                    },
+                        ),
+                        width: double.infinity,
+                        height: null,
+                      ),
+                    ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (maxWidth > 600) {
+                          return Row(
+                            children: [
+                              Container(
+                                width: 50,
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                flex: 2,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      transaction.description,
+                                      style: _transactionDescription.copyWith(fontSize: 18),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      DateFormat('dd MMMM yyyy').format(transaction.date),
+                                      style: _transactionDate.copyWith(fontSize: 14),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                flex: 1,
+                                child: Text(
+                                  transaction.category,
+                                  style: _transactionCategory.copyWith(fontSize: 14),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              Text(
+                                '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 18,
+                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          );
+                        } else {
+                          return Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary.withOpacity(0.2) : Theme.of(context).colorScheme.error.withOpacity(0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  transaction.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      transaction.description,
+                                      style: _transactionDescription,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      DateFormat('dd MMMM yyyy').format(transaction.date),
+                                      style: _transactionDate,
+                                    ),
+                                    Text(
+                                      transaction.category,
+                                      style: _transactionCategory,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${currencyProvider.convert(transaction.amount).toStringAsFixed(0)}',
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                  color: transaction.type == 'Income' ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           );
@@ -639,4 +830,4 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       },
     );
   }
-} 
+}

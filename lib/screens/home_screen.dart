@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
+import 'dart:ui';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -51,15 +52,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        onPageChanged: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        children: _buildScreens(),
+      extendBody: true, // Allows body to extend behind the bottom navigation bar
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: PageView(
+          controller: _pageController,
+          onPageChanged: (index) {
+            setState(() {
+              _selectedIndex = index;
+            });
+          },
+          children: _buildScreens(),
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
@@ -71,30 +85,63 @@ class _HomeScreenState extends State<HomeScreen> {
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
         child: const Icon(Icons.add),
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: BottomAppBar(
+        color: Colors.transparent,
+        elevation: 0,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Responsive bottom navigation bar
             double barHeight = constraints.maxWidth > 600 ? 64.0 : 56.0;
             double iconSize = constraints.maxWidth > 600 ? 24.0 : 20.0;
             double fontSize = constraints.maxWidth > 600 ? 12.0 : 10.0;
-            
-            return BottomAppBar(
-              color: Theme.of(context).bottomAppBarTheme.color,
-              shape: const CircularNotchedRectangle(),
-              notchMargin: 6.0,
-              child: Container(
-                height: barHeight,
-                padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(child: _buildNavigationItem(0, Icons.home, 'Home', iconSize, fontSize)),
-                    Expanded(child: _buildNavigationItem(1, Icons.checklist, 'Transactions', iconSize, fontSize)),
-                    const SizedBox(width: 32),
-                    Expanded(child: _buildNavigationItem(2, Icons.category, 'Categories', iconSize, fontSize)),
-                    Expanded(child: _buildNavigationItem(3, Icons.settings, 'Settings', iconSize, fontSize)),
-                  ],
-                ),
+            return SizedBox(
+              height: barHeight,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: theme.brightness == Brightness.dark
+                                  ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                  : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.07),
+                                blurRadius: 12,
+                                offset: Offset(0, -2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    top: false,
+                    bottom: false, // Remove bottom padding from SafeArea
+                    child: Container(
+                      height: barHeight,
+                      padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(child: _buildNavigationItem(0, Icons.home, 'Home', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(1, Icons.checklist, 'Transactions', iconSize, fontSize)),
+                          const SizedBox(width: 32),
+                          Expanded(child: _buildNavigationItem(2, Icons.account_balance, 'Budget', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(3, Icons.settings, 'Settings', iconSize, fontSize)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           },
@@ -164,4 +211,4 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-} 
+}

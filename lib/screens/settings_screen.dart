@@ -425,151 +425,162 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final themeManager = Provider.of<ThemeManager>(context); // Directly get ThemeManager
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
       appBar: CustomAppBar(title: 'SETTINGS'),
-      body: _isLoadingUserData
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              children: [
-                _buildSectionHeader('profile'),
-                _buildProfileSection(),
-                _buildSectionHeader('account'),
-                _buildSettingsListItem(
-                  title: 'change_password',
-                  icon: Icons.lock,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      _slideRoute(const ChangePasswordScreen()),
-                    );
-                  },
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                  itemKey: 'changePassword',
-                ),
-                // New section for App Preferences including Dark Mode toggle
-                _buildSectionHeader('app_preferences'),
-                _buildSettingsListItem(
-                  title: 'dark_mode',
-                  icon: themeManager.themeMode == ThemeMode.dark
-                      ? Icons.dark_mode
-                      : Icons.light_mode,
-                  onTap: () {},
-                  trailing: Switch(
-                    value: themeManager.themeMode == ThemeMode.dark,
-                    onChanged: (isOn) {
-                      themeManager.toggleTheme(isOn);
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: _isLoadingUserData
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                children: [
+                  _buildSectionHeader('profile'),
+                  _buildProfileSection(),
+                  _buildSectionHeader('account'),
+                  _buildSettingsListItem(
+                    title: 'change_password',
+                    icon: Icons.lock,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        _slideRoute(const ChangePasswordScreen()),
+                      );
                     },
-                    activeColor: Theme.of(context).colorScheme.primary,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    itemKey: 'changePassword',
                   ),
-                  itemKey: 'theme',
-                ),
-                _buildSettingsListItem(
-                  title: 'currency' + ' - $_selectedCurrency',
-                  icon: Icons.currency_exchange,
-                  onTap: () {},
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedBuilder(
-                        animation: _currencyIconController,
-                        builder: (context, child) {
-                          return Transform.rotate(
-                            angle: _currencyIconController.value * 2 * 3.1416,
-                            child: Icon(
-                              Icons.currency_exchange,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          );
-                        },
-                      ),
-                      Switch(
-                        value: _selectedCurrency == 'VND',
-                        onChanged: (bool newValue) {
-                          final String currency = newValue ? 'VND' : 'USD';
-                          _saveCurrencyPreference(currency);
-                          Provider.of<CurrencyProvider>(context, listen: false).setCurrency(currency);
-                          _currencyIconController.forward(from: 0);
-                        },
-                        activeColor: Theme.of(context).colorScheme.primary,
-                      ),
-                    ],
+                  // New section for App Preferences including Dark Mode toggle
+                  _buildSectionHeader('app_preferences'),
+                  _buildSettingsListItem(
+                    title: 'dark_mode',
+                    icon: themeManager.themeMode == ThemeMode.dark
+                        ? Icons.dark_mode
+                        : Icons.light_mode,
+                    onTap: () {},
+                    trailing: Switch(
+                      value: themeManager.themeMode == ThemeMode.dark,
+                      onChanged: (isOn) {
+                        themeManager.toggleTheme(isOn);
+                      },
+                      activeColor: Theme.of(context).colorScheme.primary,
+                    ),
+                    itemKey: 'theme',
                   ),
-                  itemKey: 'currency',
-                ),
-                _buildSectionHeader('support'),
-                _buildSettingsListItem(
-                  title: 'help_feedback',
-                  icon: Icons.help_outline,
-                  onTap: _showHelpFeedbackDialog,
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                  itemKey: 'help',
-                ),
-                _buildSettingsListItem(
-                  title: 'privacy_policy',
-                  icon: Icons.privacy_tip,
-                  onTap: _showPrivacyPolicyDialog,
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                  itemKey: 'privacyPolicy',
-                ),
-                _buildSettingsListItem(
-                  title: 'terms_of_service',
-                  icon: Icons.gavel,
-                  onTap: _showTermsOfServiceDialog,
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                  itemKey: 'termsOfService',
-                ),
-                _buildSectionHeader('danger_zone'),
-                _buildSettingsListItem(
-                  title: 'delete_account',
-                  icon: Icons.delete_forever,
-                  onTap: () async {
-                    final confirmDelete = await MessageUtils.showConfirmationDialog(
-                      context,
-                      'delete_account',
-                      'delete_account_confirm',
-                    );
-                    if (confirmDelete) {
-                      MessageUtils.showSuccessMessage(context, 'account_deletion_initiated');
-                    }
-                  },
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                  itemKey: 'deleteAccount',
-                ),
-                // Logout Section (moved to be consistent with others)
-                _buildSectionHeader('logout'),
-                _buildSettingsListItem(
-                  title: 'logout',
-                  icon: Icons.logout,
-                  onTap: () async {
-                    final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
-                      context,
-                      'logout',
-                      'logout_confirm',
-                    );
+                  _buildSettingsListItem(
+                    title: 'currency' + ' - $_selectedCurrency',
+                    icon: Icons.currency_exchange,
+                    onTap: () {},
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _currencyIconController,
+                          builder: (context, child) {
+                            return Transform.rotate(
+                              angle: _currencyIconController.value * 2 * 3.1416,
+                              child: Icon(
+                                Icons.currency_exchange,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            );
+                          },
+                        ),
+                        Switch(
+                          value: _selectedCurrency == 'VND',
+                          onChanged: (bool newValue) {
+                            final String currency = newValue ? 'VND' : 'USD';
+                            _saveCurrencyPreference(currency);
+                            Provider.of<CurrencyProvider>(context, listen: false).setCurrency(currency);
+                            _currencyIconController.forward(from: 0);
+                          },
+                          activeColor: Theme.of(context).colorScheme.primary,
+                        ),
+                      ],
+                    ),
+                    itemKey: 'currency',
+                  ),
+                  _buildSectionHeader('support'),
+                  _buildSettingsListItem(
+                    title: 'help_feedback',
+                    icon: Icons.help_outline,
+                    onTap: _showHelpFeedbackDialog,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    itemKey: 'help',
+                  ),
+                  _buildSettingsListItem(
+                    title: 'privacy_policy',
+                    icon: Icons.privacy_tip,
+                    onTap: _showPrivacyPolicyDialog,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    itemKey: 'privacyPolicy',
+                  ),
+                  _buildSettingsListItem(
+                    title: 'terms_of_service',
+                    icon: Icons.gavel,
+                    onTap: _showTermsOfServiceDialog,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    itemKey: 'termsOfService',
+                  ),
+                  _buildSectionHeader('danger_zone'),
+                  _buildSettingsListItem(
+                    title: 'delete_account',
+                    icon: Icons.delete_forever,
+                    onTap: () async {
+                      final confirmDelete = await MessageUtils.showConfirmationDialog(
+                        context,
+                        'delete_account',
+                        'delete_account_confirm',
+                      );
+                      if (confirmDelete) {
+                        MessageUtils.showSuccessMessage(context, 'account_deletion_initiated');
+                      }
+                    },
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    itemKey: 'deleteAccount',
+                  ),
+                  // Logout Section (moved to be consistent with others)
+                  _buildSectionHeader('logout'),
+                  _buildSettingsListItem(
+                    title: 'logout',
+                    icon: Icons.logout,
+                    onTap: () async {
+                      final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
+                        context,
+                        'logout',
+                        'logout_confirm',
+                      );
 
-                    if (confirmLogout == true) {
-                      try {
-                        await FirebaseAuth.instance.signOut();
-                        if (mounted) {
-                          MessageUtils.showSuccessMessage(context, 'logout_success');
-                          Navigator.pushReplacementNamed(context, '/login');
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('logout_error')),
-                          );
+                      if (confirmLogout == true) {
+                        try {
+                          await FirebaseAuth.instance.signOut();
+                          if (mounted) {
+                            MessageUtils.showSuccessMessage(context, 'logout_success');
+                            Navigator.pushReplacementNamed(context, '/login');
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('logout_error')),
+                            );
+                          }
                         }
                       }
-                    }
-                  },
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                  itemKey: 'logout',
-                ),
-              ],
-            ),
+                    },
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    itemKey: 'logout',
+                  ),
+                ],
+              ),
+      ),
     );
   }
 } 

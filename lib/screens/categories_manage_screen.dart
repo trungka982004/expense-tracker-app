@@ -10,9 +10,11 @@ import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
+import 'dart:ui';
 
 class CategoriesManageScreen extends StatefulWidget {
-  const CategoriesManageScreen({super.key});
+  final bool popAfterChange;
+  const CategoriesManageScreen({super.key, this.popAfterChange = false});
 
   @override
   State<CategoriesManageScreen> createState() => _CategoriesManageScreenState();
@@ -98,266 +100,266 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: const CustomAppBar(title: 'Manage Categories'),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      FilterChip(
-                        label: Text(
-                          'Expense',
-                          style: GoogleFonts.poppins(
-                            color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
-                            fontWeight: FontWeight.w500,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FilterChip(
+                          label: Text(
+                            'Expense',
+                            style: GoogleFonts.poppins(
+                              color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          selected: _selectedType == 'Expense',
+                          onSelected: (selected) {
+                            setState(() {
+                              _selectedType = 'Expense';
+                            });
+                          },
+                          backgroundColor: Theme.of(context).cardColor,
+                          selectedColor: Theme.of(context).colorScheme.primary,
+                          checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                          side: BorderSide(color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        selected: _selectedType == 'Expense',
-                        onSelected: (selected) {
-                          setState(() {
-                            _selectedType = 'Expense';
-                          });
-                        },
-                        backgroundColor: Theme.of(context).cardColor,
-                        selectedColor: Theme.of(context).colorScheme.primary,
-                        checkmarkColor: Theme.of(context).colorScheme.onPrimary,
-                        side: BorderSide(color: _selectedType == 'Expense' ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilterChip(
-                        label: Text(
-                          'Income',
-                          style: GoogleFonts.poppins(
-                            color: _selectedType == 'Income' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
-                            fontWeight: FontWeight.w500,
+                        const SizedBox(width: 8),
+                        FilterChip(
+                          label: Text(
+                            'Income',
+                            style: GoogleFonts.poppins(
+                              color: _selectedType == 'Income' ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).textTheme.bodyMedium?.color,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          selected: _selectedType == 'Income',
+                          onSelected: (selected) {
+                            setState(() {
+                              _selectedType = 'Income';
+                            });
+                          },
+                          backgroundColor: Theme.of(context).cardColor,
+                          selectedColor: Theme.of(context).colorScheme.primary,
+                          checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                          side: BorderSide(color: _selectedType == 'Income' ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        selected: _selectedType == 'Income',
-                        onSelected: (selected) {
-                          setState(() {
-                            _selectedType = 'Income';
-                          });
-                        },
-                        backgroundColor: Theme.of(context).cardColor,
-                        selectedColor: Theme.of(context).colorScheme.primary,
-                        checkmarkColor: Theme.of(context).colorScheme.onPrimary,
-                        side: BorderSide(color: _selectedType == 'Income' ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _categoryNameController,
-                    decoration: _commonInputDecoration(labelText: 'New Category Name'),
-                    style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
-                  ),
-                  const SizedBox(height: 16),
-                  AnimatedScaleButton(
-                    onTap: () => _addCategory(),
-                    child: ElevatedButton(
-                      onPressed: () => _addCategory(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        minimumSize: const Size(double.infinity, 50),
-                        shape: RoundedRectangleBorder(
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Stack(
+                      children: [
+                        ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Add Category',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Existing Categories',
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).textTheme.titleLarge?.color,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  StreamBuilder<List<Category>>(
-                    stream: _firebaseService.getCategories(),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (snapshot.hasError) {
-                        return Center(child: Text('Error: ${snapshot.error}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error)));
-                      }
-                      final categories = snapshot.data ?? [];
-                      final filteredCategories = categories.where((c) => c.type == _selectedType).toList();
-
-                      return filteredCategories.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 20.0),
-                                child: Text(
-                                  'No ${_selectedType} categories found.',
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: Theme.of(context).brightness == Brightness.dark
+                                      ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                      : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
-                              ),
-                            )
-                          : ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: filteredCategories.length,
-                              itemBuilder: (context, index) {
-                                final category = filteredCategories[index];
-                                return Card(
-                                  margin: const EdgeInsets.symmetric(vertical: 8.0),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.07),
+                                    blurRadius: 12,
+                                    offset: Offset(0, 4),
                                   ),
-                                  elevation: 2,
-                                  color: Theme.of(context).cardColor,
-                                  child: MouseRegion(
-                                    onEnter: (_) => setState(() => _isCategoryItemHovered[category.id] = true),
-                                    onExit: (_) => setState(() => _isCategoryItemHovered[category.id] = false),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 200),
-                                      transform: Matrix4.identity()
-                                        ..translate(0.0, _isCategoryItemHovered[category.id] ?? false ? -4.0 : 0.0, 0.0),
-                                      child: ListTile(
-                                        leading: Icon(
-                                          category.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
-                                          color: category.type == 'Income' ? Colors.green[700] : Colors.red[700],
-                                        ),
-                                        title: Text(
-                                          category.name,
-                                          style: _categoryNameStyle.copyWith(color: Theme.of(context).textTheme.titleMedium?.color),
-                                        ),
-                                        subtitle: Text(
-                                          category.type,
-                                          style: _categoryTypeStyle.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color),
-                                        ),
-                                        trailing: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            IconButton(
-                                              icon: Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
-                                              onPressed: () => _showEditCategoryDialog(context, category),
+                                ],
+                              ),
+                              width: double.infinity,
+                              height: 56,
+                            ),
+                          ),
+                        ),
+                        TextField(
+                          controller: _categoryNameController,
+                          decoration: _commonInputDecoration(labelText: 'New Category Name'),
+                          style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    AnimatedScaleButton(
+                      onTap: () async {
+                        await _addCategory();
+                      },
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await _addCategory();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                          minimumSize: const Size(double.infinity, 50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Add Category',
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Existing Categories',
+                      style: GoogleFonts.poppins(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).textTheme.titleLarge?.color,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    StreamBuilder<List<Category>>(
+                      stream: _firebaseService.getCategories(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        if (snapshot.hasError) {
+                          return Center(child: Text('Error: ${snapshot.error}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error)));
+                        }
+                        final categories = snapshot.data ?? [];
+                        final filteredCategories = categories.where((c) => c.type == _selectedType).toList();
+
+                        return filteredCategories.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 20.0),
+                                  child: Text(
+                                    'No ${_selectedType} categories found.',
+                                    style: GoogleFonts.poppins(
+                                        fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color),
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: filteredCategories.length,
+                                itemBuilder: (context, index) {
+                                  final category = filteredCategories[index];
+                                  return Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: BackdropFilter(
+                                          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: Theme.of(context).brightness == Brightness.dark
+                                                    ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                                    : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
+                                              borderRadius: BorderRadius.circular(12),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black.withOpacity(0.07),
+                                                  blurRadius: 12,
+                                                  offset: Offset(0, 4),
+                                                ),
+                                              ],
                                             ),
-                                            IconButton(
-                                              icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
-                                              onPressed: () => _deleteCategory(context, category),
-                                            ),
-                                          ],
+                                            width: double.infinity,
+                                            height: null,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                    },
-                  ),
-                ],
+                                      MouseRegion(
+                                        onEnter: (_) => setState(() => _isCategoryItemHovered[category.id] = true),
+                                        onExit: (_) => setState(() => _isCategoryItemHovered[category.id] = false),
+                                        child: AnimatedContainer(
+                                          duration: const Duration(milliseconds: 200),
+                                          transform: Matrix4.identity()
+                                            ..translate(0.0, _isCategoryItemHovered[category.id] ?? false ? -4.0 : 0.0, 0.0),
+                                          child: ListTile(
+                                            leading: Icon(
+                                              category.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
+                                              color: category.type == 'Income' ? Colors.green[700] : Colors.red[700],
+                                            ),
+                                            title: Text(
+                                              category.name,
+                                              style: _categoryNameStyle.copyWith(color: Theme.of(context).textTheme.titleMedium?.color),
+                                            ),
+                                            subtitle: Text(
+                                              category.type,
+                                              style: _categoryTypeStyle.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color),
+                                            ),
+                                            trailing: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                IconButton(
+                                                  icon: Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
+                                                  onPressed: () => _showEditCategoryDialog(context, category),
+                                                ),
+                                                IconButton(
+                                                  icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
+                                                  onPressed: () => _deleteCategory(context, category),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showAddCategoryDialog(BuildContext context) async {
-    _categoryNameController.clear();
-    _selectedType = 'Expense';
-
-    await showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          title: Text('Add New Category', style: _dialogTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _categoryNameController,
-                decoration: _commonInputDecoration(labelText: 'Category Name'),
-                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _selectedType,
-                decoration: _commonInputDecoration(labelText: 'Type'),
-                items: const [
-                  DropdownMenuItem(value: 'Expense', child: Text('Expense')),
-                  DropdownMenuItem(value: 'Income', child: Text('Income')),
-                ],
-                onChanged: (newValue) {
-                  if (newValue != null) {
-                    setState(() {
-                      _selectedType = newValue;
-                    });
-                  }
-                },
-                dropdownColor: Theme.of(context).cardColor,
-                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
-              ),
-            ],
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (_categoryNameController.text.isNotEmpty) {
-                  _addCategory();
-                  Navigator.of(context).pop();
-                } else {
-                  MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              ),
-              child: Text('Add', style: GoogleFonts.poppins()),
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 
   Future<void> _showEditCategoryDialog(BuildContext context, Category category) async {
     _categoryNameController.text = category.name;
     _selectedType = category.type;
-
-    await showDialog(
+    final result = await showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -400,10 +402,10 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
               child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 if (_categoryNameController.text.isNotEmpty) {
-                  _updateCategory(category);
-                  Navigator.of(context).pop();
+                  await _updateCategory(category);
+                  Navigator.of(context).pop(true);
                 } else {
                   MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
                 }
@@ -418,6 +420,9 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
         );
       },
     );
+    if (result == true && widget.popAfterChange) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _deleteCategory(BuildContext context, Category category) async {
@@ -426,12 +431,14 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
       'Delete Category',
       'Are you sure you want to delete the category "${category.name}"? This action cannot be undone and will affect associated transactions.',
     );
-
     if (confirmDelete) {
       try {
         await _firebaseService.deleteCategory(category.id);
         if (mounted) {
           MessageUtils.showSuccessMessage(context, 'Category deleted successfully!');
+          if (widget.popAfterChange) {
+            Navigator.of(context).pop(true);
+          }
         }
       } catch (e) {
         if (mounted) {
@@ -450,6 +457,11 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
       return;
     }
 
+    if (_categoryNameController.text.trim().isEmpty) {
+      MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
+      return;
+    }
+
     final newCategory = Category(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       userId: user.uid,
@@ -463,6 +475,9 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
       if (mounted) {
         MessageUtils.showSuccessMessage(context, 'Category added successfully!');
         _categoryNameController.clear();
+        if (widget.popAfterChange) {
+          Navigator.of(context).pop(true);
+        }
       }
     } catch (e) {
       if (mounted) {

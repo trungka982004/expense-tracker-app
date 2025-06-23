@@ -1,0 +1,571 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../models/category.dart';
+import '../services/firebase_service.dart';
+import '../models/expense_transaction.dart';
+import 'package:provider/provider.dart';
+import 'package:expense_tracker_aapp/utils/currency_provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:ui';
+
+class BudgetScreen extends StatefulWidget {
+  const BudgetScreen({super.key});
+
+  @override
+  State<BudgetScreen> createState() => _BudgetScreenState();
+}
+
+class _BudgetScreenState extends State<BudgetScreen> {
+  final FirebaseService _firebaseService = FirebaseService();
+  Category? _editingCategory;
+  final TextEditingController _limitController = TextEditingController();
+  String _selectedType = 'Expense';
+  final Map<String, bool> _expandedBudgets = {};
+
+  @override
+  void dispose() {
+    _limitController.dispose();
+    super.dispose();
+  }
+
+  void _showEditLimitSheet(Category category) {
+    _limitController.text = category.limit?.toStringAsFixed(0) ?? '';
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Edit Limit for ${category.name}', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _limitController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'New Limit',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text('Cancel', style: GoogleFonts.poppins()),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      final value = double.tryParse(_limitController.text);
+                      if (value == null || value <= 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Please enter a valid positive number.')),
+                        );
+                        return;
+                      }
+                      final updated = Category(
+                        id: category.id,
+                        userId: category.userId,
+                        name: category.name,
+                        type: category.type,
+                        createdAt: category.createdAt,
+                        limit: value,
+                      );
+                      await _firebaseService.updateCategory(updated);
+                      if (mounted) Navigator.pop(context);
+                    },
+                    child: Text('Save', style: GoogleFonts.poppins()),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppBar(
+                backgroundColor: theme.colorScheme.primary,
+                title: Text('Budgets', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimary)),
+                centerTitle: true,
+                elevation: 0.0,
+              ),
+              Expanded(
+                child: StreamBuilder<List<Category>>(
+                  stream: _firebaseService.getCategories(),
+                  builder: (context, catSnapshot) {
+                    if (catSnapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (catSnapshot.hasError) {
+                      return Center(child: Text('Error: ${catSnapshot.error}'));
+                    }
+                    final categories = (catSnapshot.data ?? []).where((c) => c.type == _selectedType).toList();
+                    return StreamBuilder<List<ExpenseTransaction>>(
+                      stream: _firebaseService.getTransactions(),
+                      builder: (context, txSnapshot) {
+                        if (txSnapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        if (txSnapshot.hasError) {
+                          return Center(child: Text('Error: ${txSnapshot.error}'));
+                        }
+                        final transactions = txSnapshot.data ?? [];
+                        final now = DateTime.now();
+                        // Calculate totals
+                        double totalLimit = 0;
+                        double totalSpent = 0;
+                        for (final cat in categories) {
+                          if (cat.limit != null) totalLimit += cat.limit!;
+                          final spent = transactions
+                              .where((tx) =>
+                                  tx.category == cat.name &&
+                                  tx.type == 'Expense' &&
+                                  tx.date.year == now.year &&
+                                  tx.date.month == now.month)
+                              .fold(0.0, (sum, tx) => sum + tx.amount);
+                          totalSpent += spent;
+                        }
+                        final percent = totalLimit > 0 ? (totalSpent / totalLimit * 100).clamp(0, 999) : 0;
+                        return Column(
+                          children: [
+                            // Filter chips
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ChoiceChip(
+                                    label: Text('Expense', style: GoogleFonts.poppins(color: _selectedType == 'Expense' ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color)),
+                                    selected: _selectedType == 'Expense',
+                                    selectedColor: theme.colorScheme.primary,
+                                    backgroundColor: theme.cardColor,
+                                    onSelected: (selected) {
+                                      if (selected) setState(() => _selectedType = 'Expense');
+                                    },
+                                  ),
+                                  const SizedBox(width: 12),
+                                  ChoiceChip(
+                                    label: Text('Income', style: GoogleFonts.poppins(color: _selectedType == 'Income' ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color)),
+                                    selected: _selectedType == 'Income',
+                                    selectedColor: theme.colorScheme.primary,
+                                    backgroundColor: theme.cardColor,
+                                    onSelected: (selected) {
+                                      if (selected) setState(() => _selectedType = 'Income');
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Quick Overview
+                            Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  gradient: LinearGradient(
+                                    colors: theme.brightness == Brightness.dark
+                                        ? [theme.colorScheme.primary.withOpacity(0.85), theme.colorScheme.surface.withOpacity(0.9)]
+                                        : [theme.colorScheme.primary, theme.colorScheme.primary.withOpacity(0.5)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: theme.colorScheme.primary.withOpacity(0.15),
+                                      blurRadius: 8,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20.0),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                    children: [
+                                      Column(
+                                        children: [
+                                          Text('Total Limit', style: GoogleFonts.poppins(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
+                                          Text('${currencyProvider.currencySymbol}${currencyProvider.convert(totalLimit).toStringAsFixed(0)}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimary)),
+                                        ],
+                                      ),
+                                      Column(
+                                        children: [
+                                          Text('Total Spent', style: GoogleFonts.poppins(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
+                                          Text('${currencyProvider.currencySymbol}${currencyProvider.convert(totalSpent).toStringAsFixed(0)}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimary)),
+                                        ],
+                                      ),
+                                      Column(
+                                        children: [
+                                          Text('Total %', style: GoogleFonts.poppins(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
+                                          Text('${percent.toStringAsFixed(0)}%', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimary)),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // List of budgets by category
+                            Expanded(
+                              child: ListView.builder(
+                                padding: const EdgeInsets.only(bottom: 80),
+                                itemCount: categories.length,
+                                itemBuilder: (context, idx) {
+                                  final cat = categories[idx];
+                                  final spent = transactions
+                                      .where((tx) =>
+                                          tx.category == cat.name &&
+                                          tx.type == cat.type &&
+                                          tx.date.year == now.year &&
+                                          tx.date.month == now.month)
+                                      .fold(0.0, (sum, tx) => sum + tx.amount);
+                                  final limit = cat.limit ?? 0;
+                                  final percentSpent = limit > 0 ? (spent / limit * 100).clamp(0, 999) : 0;
+                                  Color barColor;
+                                  if (cat.type == 'Income') {
+                                    barColor = Colors.green[600]!;
+                                  } else if (cat.type == 'Expense') {
+                                    if (percentSpent < 80) {
+                                      barColor = Colors.blue[600]!;
+                                    } else if (percentSpent < 100) {
+                                      barColor = Colors.orange[700]!;
+                                    } else {
+                                      barColor = Colors.red[700]!;
+                                    }
+                                  } else {
+                                    barColor = Colors.blueGrey;
+                                  }
+                                  final isExpanded = _expandedBudgets[cat.id] ?? false;
+                                  final txsForBudget = transactions
+                                      .where((tx) =>
+                                          tx.category == cat.name &&
+                                          tx.type == cat.type &&
+                                          tx.date.year == now.year &&
+                                          tx.date.month == now.month)
+                                      .toList();
+                                  return Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: BackdropFilter(
+                                          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: theme.brightness == Brightness.dark
+                                                    ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                                    : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
+                                              borderRadius: BorderRadius.circular(14),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black.withOpacity(0.07),
+                                                  blurRadius: 12,
+                                                  offset: Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            height: null,
+                                            width: double.infinity,
+                                          ),
+                                        ),
+                                      ),
+                                      Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(14),
+                                          onTap: () {
+                                            setState(() {
+                                              _expandedBudgets[cat.id] = !isExpanded;
+                                            });
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(16.0),
+                                            child: Column(
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Icon(Icons.category, color: theme.brightness == Brightness.dark ? theme.colorScheme.primary : Colors.blue[800]),
+                                                    const SizedBox(width: 12),
+                                                    Expanded(
+                                                      child: Text(
+                                                        cat.name,
+                                                        style: GoogleFonts.poppins(
+                                                          fontWeight: FontWeight.w600,
+                                                          fontSize: 16,
+                                                          color: theme.brightness == Brightness.dark ? theme.textTheme.titleLarge?.color : Colors.black87,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    IconButton(
+                                                      icon: Icon(Icons.edit, color: theme.brightness == Brightness.dark ? Colors.blue[300] : Colors.blue[800]),
+                                                      onPressed: () => _showEditLimitSheet(cat),
+                                                    ),
+                                                    AnimatedRotation(
+                                                      turns: isExpanded ? 0.5 : 0.0,
+                                                      duration: Duration(milliseconds: 200),
+                                                      child: Icon(Icons.keyboard_arrow_down, color: barColor),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 8),
+                                                Row(
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Text(
+                                                      '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${currencyProvider.convert(limit).toStringAsFixed(0)}',
+                                                      style: GoogleFonts.poppins(
+                                                        fontSize: 14,
+                                                        color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      '${percentSpent.toStringAsFixed(0)}%',
+                                                      style: GoogleFonts.poppins(
+                                                        fontWeight: FontWeight.w500,
+                                                        color: cat.type == 'Income' ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700]) : barColor,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 8),
+                                                LinearProgressIndicator(
+                                                  value: limit > 0 ? (spent / limit).clamp(0, 1) : 0,
+                                                  minHeight: 8,
+                                                  backgroundColor: theme.colorScheme.background.withOpacity(0.15),
+                                                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                                                ),
+                                                if (percentSpent >= 80)
+                                                  Padding(
+                                                    padding: const EdgeInsets.only(top: 8.0),
+                                                    child: Row(
+                                                      children: [
+                                                        Icon(Icons.warning, color: barColor, size: 18),
+                                                        const SizedBox(width: 6),
+                                                        Expanded(
+                                                          child: Text(
+                                                            'You have spent ${percentSpent.toStringAsFixed(0)}% of your ${cat.name} budget this month!',
+                                                            style: GoogleFonts.poppins(
+                                                              color: barColor,
+                                                              fontSize: 13,
+                                                              fontWeight: FontWeight.w500,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                // Dropdown for transactions
+                                                if (isExpanded)
+                                                  Padding(
+                                                    padding: const EdgeInsets.only(top: 8.0),
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text('Transactions:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14, color: theme.textTheme.titleLarge?.color)),
+                                                        if (txsForBudget.isEmpty)
+                                                          Padding(
+                                                            padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                                            child: Text('No transactions for this category this month.', style: GoogleFonts.poppins(fontSize: 13, color: theme.textTheme.bodyMedium?.color)),
+                                                          ),
+                                                        ...txsForBudget.map((tx) => ListTile(
+                                                              dense: true,
+                                                              contentPadding: EdgeInsets.zero,
+                                                              leading: Icon(
+                                                                cat.type == 'Income' ? Icons.arrow_downward : Icons.arrow_upward,
+                                                                color: cat.type == 'Income'
+                                                                    ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                                    : (theme.brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                                                size: 20,
+                                                              ),
+                                                              title: Text(
+                                                                tx.description,
+                                                                style: GoogleFonts.poppins(
+                                                                  fontSize: 14,
+                                                                  color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
+                                                                ),
+                                                              ),
+                                                              subtitle: Text(
+                                                                '${tx.date.day}/${tx.date.month}/${tx.date.year}',
+                                                                style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500]),
+                                                              ),
+                                                              trailing: Text(
+                                                                '${cat.type == 'Income' ? '+' : '-'}${currencyProvider.currencySymbol}${currencyProvider.convert(tx.amount).toStringAsFixed(0)}',
+                                                                style: GoogleFonts.poppins(
+                                                                  color: cat.type == 'Income'
+                                                                      ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                                      : (theme.brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                                                  fontWeight: FontWeight.w600,
+                                                                  fontSize: 14,
+                                                                ),
+                                                              ),
+                                                            )),
+                                                      ],
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                            // Footer
+                            Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: () => _showAddBudgetSheet(),
+                                  icon: Icon(Icons.add, size: 24, color: theme.colorScheme.onPrimary),
+                                  label: Text(
+                                    'Create new budget',
+                                    style: GoogleFonts.poppins(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: theme.colorScheme.onPrimary,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: theme.colorScheme.primary,
+                                    padding: const EdgeInsets.symmetric(vertical: 18),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    elevation: 4,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAddBudgetSheet() {
+    final _nameController = TextEditingController();
+    final _limitController = TextEditingController();
+    String _type = _selectedType;
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Create New Budget', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nameController,
+                decoration: InputDecoration(
+                  labelText: 'Category Name',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('Type:', style: GoogleFonts.poppins()),
+                  const SizedBox(width: 12),
+                  DropdownButton<String>(
+                    value: _type,
+                    items: ['Expense', 'Income'].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _type = val);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _limitController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Limit',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text('Cancel', style: GoogleFonts.poppins()),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      final name = _nameController.text.trim();
+                      final limit = double.tryParse(_limitController.text);
+                      if (name.isEmpty || limit == null || limit <= 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Please enter valid name and positive limit.')),
+                        );
+                        return;
+                      }
+                      final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+                      final newCategory = Category(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        userId: userId,
+                        name: name,
+                        type: _type,
+                        createdAt: DateTime.now(),
+                        limit: limit,
+                      );
+                      await _firebaseService.addCategory(newCategory);
+                      if (mounted) Navigator.pop(context);
+                    },
+                    child: Text('Save', style: GoogleFonts.poppins()),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
