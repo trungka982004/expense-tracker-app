@@ -76,6 +76,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                         type: category.type,
                         createdAt: category.createdAt,
                         limit: value,
+                        icon: category.icon,
                       );
                       await _firebaseService.updateCategory(updated);
                       if (mounted) Navigator.pop(context);
@@ -109,12 +110,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              AppBar(
-                backgroundColor: theme.colorScheme.primary,
-                title: Text('Budgets', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimary)),
-                centerTitle: true,
-                elevation: 0.0,
-              ),
               Expanded(
                 child: StreamBuilder<List<Category>>(
                   stream: _firebaseService.getCategories(),
@@ -538,22 +533,22 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   ),
                   ElevatedButton(
                     onPressed: () async {
-                      final name = _nameController.text.trim();
+                      final newCategoryName = _nameController.text.trim();
                       final limit = double.tryParse(_limitController.text);
-                      if (name.isEmpty || limit == null || limit <= 0) {
+                      if (newCategoryName.isEmpty || limit == null || limit <= 0) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('Please enter valid name and positive limit.')),
                         );
                         return;
                       }
-                      final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
                       final newCategory = Category(
                         id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        userId: userId,
-                        name: name,
+                        userId: FirebaseAuth.instance.currentUser!.uid,
+                        name: newCategoryName,
                         type: _type,
                         createdAt: DateTime.now(),
                         limit: limit,
+                        icon: Category.getIconForCategory(newCategoryName),
                       );
                       await _firebaseService.addCategory(newCategory);
                       if (mounted) Navigator.pop(context);

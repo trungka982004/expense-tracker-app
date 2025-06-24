@@ -14,6 +14,7 @@ import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 import 'categories_manage_screen.dart';
+import 'dart:ui';
 
 class AddTransactionScreen extends StatefulWidget {
   final ExpenseTransaction? transaction; // Optional: transaction to edit
@@ -125,16 +126,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }) {
     return InputDecoration(
       labelText: labelText,
-      labelStyle: _formLabel,
+      labelStyle: _formLabel.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.8)),
       filled: true,
-      fillColor: Theme.of(context).cardColor,
+      fillColor: Theme.of(context).colorScheme.surface.withOpacity(0.15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -204,77 +205,39 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   Future<void> _selectDate(BuildContext context) async {
+    final theme = Theme.of(context);
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2000),
-      lastDate: DateTime(2100), // Allow future dates
+      lastDate: DateTime(2100),
       builder: (BuildContext context, Widget? child) {
-        return Theme(
-          data: Theme.of(context).copyWith( // Use copyWith to inherit and override
-            colorScheme: Theme.of(context).colorScheme.copyWith( // Copy colorScheme to adjust primary
-              primary: Theme.of(context).colorScheme.primary, // Use theme primary color for selected date background
-              onPrimary: Theme.of(context).colorScheme.onPrimary, // Use theme onPrimary for selected date text
-              onSurface: Theme.of(context).colorScheme.onSurface, // Adjust onSurface for calendar content
-              surface: Theme.of(context).cardColor, // Adjust surface for calendar background
-            ),
-            textButtonTheme: TextButtonThemeData(
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary, // Button text color
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+          child: Theme(
+            data: theme.copyWith(
+              colorScheme: theme.colorScheme.copyWith(
+                surface: theme.brightness == Brightness.dark
+                    ? Colors.grey[850]!.withOpacity(0.7)
+                    : Colors.white.withOpacity(0.5),
+                onSurface: theme.textTheme.bodyLarge?.color,
+              ),
+              dialogTheme: DialogThemeData(
+                backgroundColor: theme.brightness == Brightness.dark
+                    ? Colors.grey[850]!.withOpacity(0.7)
+                    : Colors.white.withOpacity(0.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                ),
+              ),
+              datePickerTheme: DatePickerThemeData(
+                headerBackgroundColor: Colors.transparent,
+                headerForegroundColor: theme.textTheme.titleLarge?.color,
               ),
             ),
-            textTheme: TextTheme(
-              bodyMedium: _dayText, // Use defined style
-              labelLarge: _buttonText, // Use defined style
-              titleLarge: _monthYearText, // Use defined style for month/year
-              bodySmall: _weekDayText, // Use defined style for weekday
-            ),
-            dialogTheme: DialogThemeData(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              elevation: 8,
-              backgroundColor: Theme.of(context).cardColor, // Dialog background
-            ),
-             datePickerTheme: DatePickerThemeData(
-              backgroundColor: Theme.of(context).cardColor,
-              headerBackgroundColor: Theme.of(context).colorScheme.secondaryContainer, // Header background color
-              headerForegroundColor: Theme.of(context).colorScheme.onSecondaryContainer, // Header foreground color
-              dayStyle: _dayText,
-              yearStyle: _dayText,
-              weekdayStyle: _weekDayText,
-              todayBackgroundColor: MaterialStateProperty.all(Theme.of(context).colorScheme.primary.withOpacity(0.2)),
-              todayForegroundColor: MaterialStateProperty.all(Theme.of(context).colorScheme.primary),
-              dayBackgroundColor: MaterialStateProperty.resolveWith<Color?>(
-                (Set<MaterialState> states) {
-                  if (states.contains(MaterialState.selected)) {
-                    return Theme.of(context).colorScheme.primary;
-                  }
-                  return Colors.transparent;
-                },
-              ),
-              dayForegroundColor: MaterialStateProperty.resolveWith<Color?>(
-                (Set<MaterialState> states) {
-                  if (states.contains(MaterialState.selected)) {
-                    return Theme.of(context).colorScheme.onPrimary;
-                  }
-                  return Theme.of(context).textTheme.bodyMedium?.color;
-                },
-              ),
-              yearBackgroundColor: MaterialStateProperty.all(Colors.transparent),
-              yearForegroundColor: MaterialStateProperty.all(Theme.of(context).textTheme.bodyMedium?.color),
-              headerHelpStyle: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Theme.of(context).colorScheme.onSecondaryContainer,
-              ),
-              headerHeadlineStyle: GoogleFonts.poppins(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSecondaryContainer,
-              ),
-            ),
+            child: child!,
           ),
-          child: child!,
         );
       },
     );
@@ -344,169 +307,79 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Colors.transparent, // Important for background gradient
+      extendBodyBehindAppBar: true, // Allow body to extend behind app bar
       appBar: CustomAppBar(
         title: widget.transaction == null ? 'Add Transaction' : 'Edit Transaction',
-        showBack: true,
+        backgroundColor: Colors.transparent, // Make app bar transparent
+        elevation: 0,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextFormField(
-                  controller: _amountController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  decoration: _commonInputDecoration(
-                    labelText: 'Amount',
-                    suffixText: Provider.of<CurrencyProvider>(context).currencySymbol, // Dynamically get currency symbol
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () => _amountController.clear(),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: theme.brightness == Brightness.dark
+                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20.0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(24.0),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: theme.brightness == Brightness.dark
+                          ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                          : [Colors.white.withOpacity(0.5), Colors.white.withOpacity(0.3)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white.withOpacity(0.1)),
                   ),
-                  style: _dropdownItemText,
-                  onChanged: (value) {
-                    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
-                    if (currencyProvider.currencySymbol == '₫') {
-                      // Remove all dots before parsing
-                      String raw = value.replaceAll('.', '');
-                      if (raw.isEmpty) {
-                        _amountController.text = '';
-                        _amountController.selection = TextSelection.collapsed(offset: 0);
-                        return;
-                      }
-                      final formatted = CurrencyProvider.formatVND(int.parse(raw));
-                      _amountController.value = TextEditingValue(
-                        text: formatted,
-                        selection: TextSelection.collapsed(offset: formatted.length),
-                      );
-                    }
-                  },
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter an amount.';
-                    }
-                    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
-                    String raw = value;
-                    if (currencyProvider.currencySymbol == '₫') {
-                      raw = value.replaceAll('.', '');
-                    }
-                    final double? amount = double.tryParse(raw);
-                    if (amount == null) {
-                      return 'Please enter a valid number.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _descriptionController,
-                  decoration: _commonInputDecoration(labelText: 'Description'),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter a description';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: _buildTypeSelection(),
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: _buildCategoryChips(),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: _buildHoverableCard(
-                    isHovered: _isManageCategoriesHovered,
-                    onHoverChanged: (hover) {
-                      setState(() {
-                        _isManageCategoriesHovered = hover;
-                      });
-                    },
-                    child: ElevatedButton.icon(
-                      onPressed: () async {
-                        final changed = await Navigator.push(
-                          context,
-                          _slideRoute(const CategoriesManageScreen(popAfterChange: true)),
-                        );
-                        if (changed == true) {
-                          setState(() {
-                            _categoriesFuture = _firebaseService.getCategories().first;
-                            _selectedCategory = null;
-                          });
-                        }
-                      },
-                      icon: Icon(
-                        Icons.category,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSecondary,
-                      ),
-                      label: Text(
-                        'Manage Categories',
-                        style: _smallButtonText,
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.secondary,
-                        foregroundColor: Theme.of(context).colorScheme.onSecondary,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 2,
-                      ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Type selection (Expense/Income)
+                        _buildTypeSelector(theme),
+                        const SizedBox(height: 24),
+
+                        // Amount field
+                        _buildAmountField(context, currencyProvider),
+                        const SizedBox(height: 24),
+
+                        // Description field
+                        _buildDescriptionField(),
+                        const SizedBox(height: 24),
+
+                        // Date picker
+                        _buildDatePickerField(context),
+                        const SizedBox(height: 24),
+
+                        // Category selection
+                        _buildCategorySelector(theme),
+                        const SizedBox(height: 32),
+
+                        // Submit button
+                        _buildSubmitButton(),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                _buildDatePickerField(context),
-                const SizedBox(height: 32),
-                Center(
-                  child: AnimatedScaleButton(
-                    onTap: _submitForm,
-                    child: ElevatedButton(
-                      onPressed: _submitForm,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 4,
-                      ),
-                      child: Text(
-                        widget.transaction == null ? 'Add Transaction' : 'Update Transaction',
-                        style: _buttonText,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-                Center(
-                  child: TextButton(
-                    onPressed: _clearForm,
-                    child: Text(
-                      'Clear Form',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -514,7 +387,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  Widget _buildTypeSelection() {
+  Widget _buildTypeSelector(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -560,87 +433,64 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  Widget _buildCategoryChips() {
-    return FutureBuilder<List<Category>>(
-      future: _categoriesFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Text('Error loading categories: ${snapshot.error}', style: _formLabel.copyWith(color: Theme.of(context).colorScheme.error));
-        }
-
-        final categories = snapshot.data ?? [];
-        final filteredCategories = categories
-            .where((cat) => cat.type == _selectedType)
-            .toList();
-
-        if (_selectedCategory == null && filteredCategories.isNotEmpty) {
-          // Automatically select the first category if none is selected and categories are available
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              setState(() {
-                _selectedCategory = filteredCategories.first;
-              });
-            }
-          });
-        }
-
-        if (filteredCategories.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10.0),
-            child: Text(
-              'No categories available for this type.',
-              style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
-            ),
+  Widget _buildAmountField(BuildContext context, CurrencyProvider currencyProvider) {
+    return TextFormField(
+      controller: _amountController,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.digitsOnly,
+      ],
+      decoration: _commonInputDecoration(
+        labelText: 'Amount',
+        suffixText: currencyProvider.currencySymbol, // Dynamically get currency symbol
+        suffixIcon: IconButton(
+          icon: const Icon(Icons.clear),
+          onPressed: () => _amountController.clear(),
+        ),
+      ),
+      style: _dropdownItemText,
+      onChanged: (value) {
+        if (currencyProvider.currencySymbol == '₫') {
+          // Remove all dots before parsing
+          String raw = value.replaceAll('.', '');
+          if (raw.isEmpty) {
+            _amountController.text = '';
+            _amountController.selection = TextSelection.collapsed(offset: 0);
+            return;
+          }
+          final formatted = CurrencyProvider.formatVND(int.parse(raw));
+          _amountController.value = TextEditingValue(
+            text: formatted,
+            selection: TextSelection.collapsed(offset: formatted.length),
           );
         }
+      },
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter an amount.';
+        }
+        String raw = value;
+        if (currencyProvider.currencySymbol == '₫') {
+          raw = value.replaceAll('.', '');
+        }
+        final double? amount = double.tryParse(raw);
+        if (amount == null) {
+          return 'Please enter a valid number.';
+        }
+        return null;
+      },
+    );
+  }
 
-        return Center(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8.0,
-            runSpacing: 8.0,
-            children: filteredCategories.map((category) {
-              final bool isSelected = _selectedCategory?.id == category.id;
-              final bool isHovered = _isCategoryChipHovered[category.id] ?? false;
-              return _buildHoverableCard(
-                key: ValueKey(category.id), // Add a unique key
-                isHovered: isHovered,
-                onHoverChanged: (hover) {
-                  setState(() {
-                    _isCategoryChipHovered[category.id] = hover;
-                  });
-                },
-                child: FilterChip(
-                  label: Text(category.name),
-                  selected: isSelected,
-                  onSelected: (bool selected) {
-                    setState(() {
-                      _selectedCategory = selected ? category : null;
-                    });
-                  },
-                  labelStyle: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.onPrimary
-                        : Theme.of(context).textTheme.bodyMedium?.color,
-                  ),
-                  selectedColor: Theme.of(context).colorScheme.primary,
-                  checkmarkColor: Theme.of(context).colorScheme.onPrimary,
-                  showCheckmark: true,
-                  backgroundColor: Theme.of(context).cardColor,
-                  side: BorderSide(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        );
+  Widget _buildDescriptionField() {
+    return TextFormField(
+      controller: _descriptionController,
+      decoration: _commonInputDecoration(labelText: 'Description'),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter a description';
+        }
+        return null;
       },
     );
   }
@@ -671,6 +521,184 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
+  Widget _buildCategorySelector(ThemeData theme) {
+    return StreamBuilder<List<Category>>(
+      stream: _categoriesFuture?.asStream(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
+        final categories = (snapshot.data ?? []).where((cat) => cat.type == _selectedType).toList();
+
+        if (categories.isEmpty) {
+          return Center(
+            child: Column(
+              children: [
+                Text('No categories found for $_selectedType.'),
+                const SizedBox(height: 8),
+                _buildManageCategoriesButton(),
+              ],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Select Category',
+              style: _formLabel,
+            ),
+            const SizedBox(height: 16),
+            _buildCategoryChips(categories),
+            const SizedBox(height: 16),
+            _buildManageCategoriesButton(),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCategoryChips(List<Category> categories) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8.0,
+      runSpacing: 8.0,
+      children: categories.map((category) {
+        final bool isSelected = _selectedCategory?.id == category.id;
+        final bool isHovered = _isCategoryChipHovered[category.id] ?? false;
+        return _buildHoverableCard(
+          key: ValueKey(category.id), // Add a unique key
+          isHovered: isHovered,
+          onHoverChanged: (hover) {
+            setState(() {
+              _isCategoryChipHovered[category.id] = hover;
+            });
+          },
+          child: FilterChip(
+            label: Text(category.name),
+            selected: isSelected,
+            onSelected: (bool selected) {
+              setState(() {
+                _selectedCategory = selected ? category : null;
+              });
+            },
+            labelStyle: GoogleFonts.poppins(
+              fontSize: 14,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+            selectedColor: Theme.of(context).colorScheme.primary,
+            checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+            showCheckmark: true,
+            backgroundColor: Theme.of(context).cardColor,
+            side: BorderSide(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return Center(
+      child: AnimatedScaleButton(
+        onTap: _submitForm,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                blurRadius: 10,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          child: ElevatedButton(
+            onPressed: _submitForm,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
+            child: Text(
+              widget.transaction == null ? 'Add Transaction' : 'Update Transaction',
+              style: _buttonText.copyWith(color: Colors.white),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManageCategoriesButton() {
+    return Center(
+      child: AnimatedScaleButton(
+        onTap: () async {
+          final changed = await Navigator.push(
+            context,
+            _slideRoute(const CategoriesManageScreen(popAfterChange: true)),
+          );
+          if (changed == true) {
+            setState(() {
+              _categoriesFuture = _firebaseService.getCategories().first;
+              _selectedCategory = null;
+            });
+          }
+        },
+        child: OutlinedButton.icon(
+          onPressed: () async {
+            final changed = await Navigator.push(
+              context,
+              _slideRoute(const CategoriesManageScreen(popAfterChange: true)),
+            );
+            if (changed == true) {
+              setState(() {
+                _categoriesFuture = _firebaseService.getCategories().first;
+                _selectedCategory = null;
+              });
+            }
+          },
+          icon: Icon(
+            Icons.category_outlined,
+            size: 18,
+          ),
+          label: Text(
+            'Manage Categories',
+          ),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            side: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.5)),
+            foregroundColor: Theme.of(context).colorScheme.primary,
+            backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30),
+            ),
+            textStyle: _smallButtonText.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+
   PageRouteBuilder _slideRoute(Widget page) {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) => page,
@@ -684,6 +712,45 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           child: child,
         );
       },
+    );
+  }
+}
+
+class AnimatedScaleButton extends StatefulWidget {
+  final VoidCallback onTap;
+  final Widget child;
+
+  const AnimatedScaleButton({
+    super.key,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  State<AnimatedScaleButton> createState() => _AnimatedScaleButtonState();
+}
+
+class _AnimatedScaleButtonState extends State<AnimatedScaleButton> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) {
+        setState(() => _isPressed = true);
+      },
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () {
+        setState(() => _isPressed = false);
+      },
+      child: AnimatedScale(
+        scale: _isPressed ? 0.95 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        child: widget.child,
+      ),
     );
   }
 }

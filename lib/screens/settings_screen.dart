@@ -20,42 +20,19 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProviderStateMixin {
-  final Map<String, bool> _isSettingItemHovered = {};
+class _SettingsScreenState extends State<SettingsScreen> {
   String _username = '';
   String _email = '';
   String? _avatarUrl;
   bool _isLoadingUserData = true;
   String _selectedCurrency = 'USD'; // Default currency
-  late AnimationController _currencyIconController;
-  
+  final Map<String, bool> _isSettingItemHovered = {};
 
   @override
   void initState() {
     super.initState();
     _fetchUserData();
-    _initSharedPreferences(); // New initialization method
-    _currencyIconController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-  }
-
-  @override
-  void dispose() {
-    _currencyIconController.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Set selected language from context.locale if not already set
-    // if (_selectedLanguage != context.locale.languageCode) {
-    //   setState(() {
-    //     _selectedLanguage = context.locale.languageCode;
-    //   });
-    // }
+    _initSharedPreferences();
   }
 
   Future<void> _initSharedPreferences() async {
@@ -114,15 +91,14 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   );
 
   TextStyle get _sectionTitle => GoogleFonts.poppins(
-    fontSize: 24,
-    fontWeight: FontWeight.w700,
-    color: Theme.of(context).textTheme.titleLarge?.color,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: Theme.of(context).textTheme.titleSmall?.color?.withOpacity(0.7),
   );
 
   TextStyle get _listItemTitle => GoogleFonts.poppins(
     fontSize: 16,
     fontWeight: FontWeight.w500,
-    color: Theme.of(context).textTheme.bodyMedium?.color,
   );
 
   // Reusable hoverable item widget (similar to other screens)
@@ -149,9 +125,9 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   // Build section header
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16.0, top: 24.0, bottom: 8.0),
+      padding: const EdgeInsets.only(top: 24.0, bottom: 8.0, left: 16.0),
       child: Text(
-        capitalize(title),
+        title.toUpperCase(),
         style: _sectionTitle,
       ),
     );
@@ -251,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   }
 
   // Method for Help & Feedback dialog
-  void _showHelpFeedbackDialog() {
+  void _showHelpFeedbackDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -291,7 +267,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
     );
   }
 
-  void _showPrivacyPolicyDialog() {
+  void _showPrivacyPolicyDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -335,7 +311,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
     );
   }
 
-  void _showTermsOfServiceDialog() {
+  void _showTermsOfServiceDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -424,162 +400,173 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final themeManager = Provider.of<ThemeManager>(context); // Directly get ThemeManager
-    final theme = Theme.of(context);
-
     return Scaffold(
-      appBar: CustomAppBar(title: 'SETTINGS'),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: theme.brightness == Brightness.dark
-                ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
-                : [Colors.blue[100]!, Colors.blue[300]!, Colors.white],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
         child: _isLoadingUserData
             ? const Center(child: CircularProgressIndicator())
             : ListView(
+                padding: const EdgeInsets.all(16.0),
                 children: [
-                  _buildSectionHeader('profile'),
+                  const SizedBox(height: kToolbarHeight), // Space for AppBar
                   _buildProfileSection(),
-                  _buildSectionHeader('account'),
-                  _buildSettingsListItem(
-                    title: 'change_password',
-                    icon: Icons.lock,
+                  _buildSectionHeader('Preferences'),
+                  _buildThemeToggle(),
+                  _buildCurrencySelector(),
+                  _buildSectionHeader('Account'),
+                  _buildSettingItem(
+                    icon: Icons.lock_outline,
+                    title: 'Change Password',
+                    itemKey: 'change_password',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
                       Navigator.push(
                         context,
-                        _slideRoute(const ChangePasswordScreen()),
+                        MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
                       );
                     },
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                    itemKey: 'changePassword',
                   ),
-                  // New section for App Preferences including Dark Mode toggle
-                  _buildSectionHeader('app_preferences'),
-                  _buildSettingsListItem(
-                    title: 'dark_mode',
-                    icon: themeManager.themeMode == ThemeMode.dark
-                        ? Icons.dark_mode
-                        : Icons.light_mode,
-                    onTap: () {},
-                    trailing: Switch(
-                      value: themeManager.themeMode == ThemeMode.dark,
-                      onChanged: (isOn) {
-                        themeManager.toggleTheme(isOn);
-                      },
-                      activeColor: Theme.of(context).colorScheme.primary,
-                    ),
-                    itemKey: 'theme',
-                  ),
-                  _buildSettingsListItem(
-                    title: 'currency' + ' - $_selectedCurrency',
-                    icon: Icons.currency_exchange,
-                    onTap: () {},
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _currencyIconController,
-                          builder: (context, child) {
-                            return Transform.rotate(
-                              angle: _currencyIconController.value * 2 * 3.1416,
-                              child: Icon(
-                                Icons.currency_exchange,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            );
-                          },
-                        ),
-                        Switch(
-                          value: _selectedCurrency == 'VND',
-                          onChanged: (bool newValue) {
-                            final String currency = newValue ? 'VND' : 'USD';
-                            _saveCurrencyPreference(currency);
-                            Provider.of<CurrencyProvider>(context, listen: false).setCurrency(currency);
-                            _currencyIconController.forward(from: 0);
-                          },
-                          activeColor: Theme.of(context).colorScheme.primary,
-                        ),
-                      ],
-                    ),
-                    itemKey: 'currency',
-                  ),
-                  _buildSectionHeader('support'),
-                  _buildSettingsListItem(
-                    title: 'help_feedback',
+                  _buildSectionHeader('Support'),
+                  _buildSettingItem(
                     icon: Icons.help_outline,
-                    onTap: _showHelpFeedbackDialog,
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    title: 'Help & Feedback',
                     itemKey: 'help',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _showHelpFeedbackDialog(context),
                   ),
-                  _buildSettingsListItem(
-                    title: 'privacy_policy',
-                    icon: Icons.privacy_tip,
-                    onTap: _showPrivacyPolicyDialog,
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                    itemKey: 'privacyPolicy',
+                  _buildSettingItem(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Privacy Policy',
+                    itemKey: 'privacy',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _showPrivacyPolicyDialog(context),
                   ),
-                  _buildSettingsListItem(
-                    title: 'terms_of_service',
-                    icon: Icons.gavel,
-                    onTap: _showTermsOfServiceDialog,
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                    itemKey: 'termsOfService',
+                  _buildSettingItem(
+                    icon: Icons.gavel_outlined,
+                    title: 'Terms of Service',
+                    itemKey: 'terms',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _showTermsOfServiceDialog(context),
                   ),
-                  _buildSectionHeader('danger_zone'),
-                  _buildSettingsListItem(
-                    title: 'delete_account',
-                    icon: Icons.delete_forever,
+                  _buildSectionHeader('Danger Zone'),
+                  _buildSettingItem(
+                    icon: Icons.delete_forever_outlined,
+                    title: 'Delete Account',
+                    itemKey: 'delete',
+                    textColor: Theme.of(context).colorScheme.error,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
                     onTap: () async {
-                      final confirmDelete = await MessageUtils.showConfirmationDialog(
+                      final confirm = await MessageUtils.showConfirmationDialog(
                         context,
-                        'delete_account',
-                        'delete_account_confirm',
+                        'Delete Account?',
+                        'This action is permanent and cannot be undone. All your data will be lost.',
                       );
-                      if (confirmDelete) {
-                        MessageUtils.showSuccessMessage(context, 'account_deletion_initiated');
+                      if (confirm) {
+                        MessageUtils.showSuccessMessage(context, 'Account deletion requested.');
+                        // Implement deletion logic here
                       }
                     },
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
-                    itemKey: 'deleteAccount',
                   ),
-                  // Logout Section (moved to be consistent with others)
-                  _buildSectionHeader('logout'),
-                  _buildSettingsListItem(
-                    title: 'logout',
+                  _buildSettingItem(
                     icon: Icons.logout,
-                    onTap: () async {
-                      final bool? confirmLogout = await MessageUtils.showConfirmationDialog(
-                        context,
-                        'logout',
-                        'logout_confirm',
-                      );
-
-                      if (confirmLogout == true) {
-                        try {
-                          await FirebaseAuth.instance.signOut();
-                          if (mounted) {
-                            MessageUtils.showSuccessMessage(context, 'logout_success');
-                            Navigator.pushReplacementNamed(context, '/login');
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('logout_error')),
-                            );
-                          }
-                        }
-                      }
-                    },
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).iconTheme.color),
+                    title: 'Logout',
                     itemKey: 'logout',
+                    textColor: Theme.of(context).colorScheme.error,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
+                    onTap: () async {
+                      await FirebaseAuth.instance.signOut();
+                      Navigator.of(context).pushNamedAndRemoveUntil('/login', (Route<dynamic> route) => false);
+                    },
                   ),
                 ],
               ),
+      ),
+    );
+  }
+
+  Widget _buildThemeToggle() {
+    final themeManager = Provider.of<ThemeManager>(context);
+    return _buildSettingItem(
+      icon: themeManager.themeMode == ThemeMode.dark
+          ? Icons.dark_mode_outlined
+          : Icons.light_mode_outlined,
+      title: 'Dark Mode',
+      itemKey: 'dark_mode',
+      trailing: Switch(
+        value: themeManager.themeMode == ThemeMode.dark,
+        onChanged: (isOn) {
+          themeManager.toggleTheme(isOn);
+        },
+        activeColor: Theme.of(context).colorScheme.primary,
+      ),
+      onTap: () {
+        themeManager.toggleTheme(themeManager.themeMode != ThemeMode.dark);
+      },
+    );
+  }
+
+  Widget _buildCurrencySelector() {
+    return _buildSettingItem(
+      icon: Icons.attach_money,
+      title: 'Currency',
+      itemKey: 'currency',
+      trailing: DropdownButton<String>(
+        value: _selectedCurrency,
+        underline: Container(),
+        onChanged: (String? newValue) {
+          if (newValue != null) {
+            _saveCurrencyPreference(newValue);
+            Provider.of<CurrencyProvider>(context, listen: false)
+                .setCurrency(newValue);
+          }
+        },
+        items: <String>['USD', 'EUR', 'GBP', 'JPY', 'VND']
+            .map<DropdownMenuItem<String>>((String value) {
+          return DropdownMenuItem<String>(
+            value: value,
+            child: Text(value),
+          );
+        }).toList(),
+      ),
+      onTap: () {
+        // The DropdownButton handles its own tap
+      },
+    );
+  }
+
+  Widget _buildSettingItem({
+    required IconData icon,
+    required String title,
+    required String itemKey,
+    Widget? trailing,
+    required VoidCallback onTap,
+    Color? textColor,
+  }) {
+    bool isHovered = _isSettingItemHovered[itemKey] ?? false;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isSettingItemHovered[itemKey] = true),
+      onExit: (_) => setState(() => _isSettingItemHovered[itemKey] = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        transform: Matrix4.identity()..translate(0.0, isHovered ? -4.0 : 0.0),
+        child: Card(
+          elevation: isHovered ? 4.0 : 1.0,
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: ListTile(
+            leading: Icon(icon, color: textColor ?? Theme.of(context).iconTheme.color),
+            title: Text(
+              title,
+              style: _listItemTitle.copyWith(color: textColor),
+            ),
+            trailing: trailing,
+            onTap: onTap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
       ),
     );
   }

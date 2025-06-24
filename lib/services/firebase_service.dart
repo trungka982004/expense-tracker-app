@@ -63,12 +63,14 @@ class FirebaseService {
     ];
 
     for (var category in defaultCategories) {
+      final categoryName = category['name']!;
       Category newCategory = Category(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         userId: userId,
-        name: category['name']!,
+        name: categoryName,
         type: category['type']!,
         createdAt: DateTime.now(),
+        icon: Category.getIconForCategory(categoryName),
       );
       await _firestore.collection('categories').doc(newCategory.id).set(newCategory.toMap());
     }
@@ -225,6 +227,7 @@ class FirebaseService {
       name: category.name,
       type: category.type,
       createdAt: category.createdAt,
+      icon: category.icon, // Pass icon from the provided category
     );
 
     await _firestore.collection('categories').doc(userCategory.id).set(userCategory.toMap());

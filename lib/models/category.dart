@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Category {
@@ -7,6 +8,7 @@ class Category {
   final String type; // 'Expense' or 'Income'
   final DateTime createdAt;
   final double? limit;
+  final IconData icon;
 
   Category({
     required this.id,
@@ -15,6 +17,7 @@ class Category {
     required this.type,
     required this.createdAt,
     this.limit,
+    required this.icon,
   });
 
   Map<String, dynamic> toMap() {
@@ -50,6 +53,7 @@ class Category {
       type: map['type']?.toString() ?? 'Expense',
       createdAt: parsedDate,
       limit: map['limit'] != null ? (map['limit'] as num).toDouble() : null,
+      icon: Category.getIconForCategory(map['name']?.toString() ?? ''),
     );
   }
 
@@ -61,4 +65,27 @@ class Category {
 
   @override
   int get hashCode => id.hashCode;
+
+  static IconData getIconForCategory(String name) {
+    switch (name.toLowerCase()) {
+      case 'food':
+        return Icons.fastfood;
+      case 'transportation':
+        return Icons.commute;
+      case 'shopping':
+        return Icons.shopping_bag;
+      case 'entertainment':
+        return Icons.movie;
+      case 'health':
+        return Icons.favorite;
+      case 'utilities':
+        return Icons.lightbulb;
+      case 'rent':
+        return Icons.house;
+      case 'salary':
+        return Icons.monetization_on;
+      default:
+        return Icons.label;
+    }
+  }
 } 

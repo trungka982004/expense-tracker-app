@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:expense_tracker_aapp/screens/dashboard_screen.dart';
 import 'package:expense_tracker_aapp/screens/transactions_screen.dart';
 import 'package:expense_tracker_aapp/screens/settings_screen.dart';
-import 'package:expense_tracker_aapp/screens/categories_manage_screen.dart';
+import 'package:expense_tracker_aapp/screens/budget_screen.dart';
 import 'package:expense_tracker_aapp/screens/add_transaction_screen.dart';
+import 'package:expense_tracker_aapp/screens/analysis_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'dart:ui';
+import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,6 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   final PageController _pageController = PageController();
   User? _currentUser;
+  final List<String> _titles = ['Dashboard', 'Transactions', 'Analysis', 'Budgets', 'Settings'];
 
   @override
   void initState() {
@@ -45,7 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       DashboardScreen(),
       TransactionsScreen(),
-      CategoriesManageScreen(),
+      AnalysisScreen(),
+      BudgetScreen(),
       SettingsScreen(),
     ];
   }
@@ -55,6 +59,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       extendBody: true, // Allows body to extend behind the bottom navigation bar
+      extendBodyBehindAppBar: true,
+      appBar: CustomAppBar(
+        title: _titles[_selectedIndex],
+        backgroundColor: Colors.transparent,
+      ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -134,9 +143,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: <Widget>[
                           Expanded(child: _buildNavigationItem(0, Icons.home, 'Home', iconSize, fontSize)),
                           Expanded(child: _buildNavigationItem(1, Icons.checklist, 'Transactions', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(2, Icons.analytics, 'Analysis', iconSize, fontSize)),
                           const SizedBox(width: 32),
-                          Expanded(child: _buildNavigationItem(2, Icons.account_balance, 'Budget', iconSize, fontSize)),
-                          Expanded(child: _buildNavigationItem(3, Icons.settings, 'Settings', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(3, Icons.account_balance, 'Budget', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(4, Icons.settings, 'Settings', iconSize, fontSize)),
                         ],
                       ),
                     ),

@@ -114,6 +114,13 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
         ),
         child: CustomScrollView(
           slivers: [
+            SliverAppBar(
+              title: Text('Manage Categories', style: _appBarTitle),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              pinned: true,
+              centerTitle: true,
+            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -329,7 +336,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                                               children: [
                                                 IconButton(
                                                   icon: Icon(Icons.edit, color: Theme.of(context).iconTheme.color),
-                                                  onPressed: () => _showEditCategoryDialog(context, category),
+                                                  onPressed: () => _showEditCategoryDialog(category),
                                                 ),
                                                 IconButton(
                                                   icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
@@ -353,76 +360,125 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddCategoryDialog,
+        child: const Icon(Icons.add),
+        tooltip: 'Add Category',
+      ),
     );
   }
 
-  Future<void> _showEditCategoryDialog(BuildContext context, Category category) async {
-    _categoryNameController.text = category.name;
-    _selectedType = category.type;
-    final result = await showDialog(
+  void _showAddCategoryDialog() {
+    _categoryNameController.clear();
+    showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (context) {
         return AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+          title: Text('Add New Category', style: _dialogTitle),
+          content: TextField(
+            controller: _categoryNameController,
+            decoration: _commonInputDecoration(labelText: 'Category Name'),
           ),
-          title: Text('Edit Category', style: _dialogTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _categoryNameController,
-                decoration: _commonInputDecoration(labelText: 'Category Name'),
-                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _selectedType,
-                decoration: _commonInputDecoration(labelText: 'Type'),
-                items: const [
-                  DropdownMenuItem(value: 'Expense', child: Text('Expense')),
-                  DropdownMenuItem(value: 'Income', child: Text('Income')),
-                ],
-                onChanged: (newValue) {
-                  if (newValue != null) {
-                    setState(() {
-                      _selectedType = newValue;
-                    });
-                  }
-                },
-                dropdownColor: Theme.of(context).cardColor,
-                style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
-              ),
-            ],
-          ),
-          actions: <Widget>[
+          actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('Cancel', style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.primary)),
+              child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () async {
-                if (_categoryNameController.text.isNotEmpty) {
-                  await _updateCategory(category);
-                  Navigator.of(context).pop(true);
-                } else {
-                  MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
-                }
+                await _addCategory();
+                Navigator.of(context).pop();
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              ),
-              child: Text('Update', style: GoogleFonts.poppins()),
+              child: const Text('Add'),
             ),
           ],
         );
       },
     );
-    if (result == true && widget.popAfterChange) {
-      Navigator.of(context).pop(true);
+  }
+
+  Future<void> _addCategory() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      MessageUtils.showSuccessMessage(context, 'User not logged in.');
+      return;
     }
+
+    final name = _categoryNameController.text.trim();
+    if (name.isEmpty) {
+      MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
+      return;
+    }
+
+    final newCategory = Category(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      userId: user.uid,
+      name: name,
+      type: _selectedType,
+      createdAt: DateTime.now(),
+      icon: Category.getIconForCategory(name),
+    );
+
+    try {
+      await _firebaseService.addCategory(newCategory);
+      if (mounted) {
+        MessageUtils.showSuccessMessage(context, 'Category added successfully!');
+        _categoryNameController.clear();
+        if (widget.popAfterChange) {
+          Navigator.of(context).pop(true);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error adding category: $e')),
+        );
+      }
+    }
+  }
+
+  void _showEditCategoryDialog(Category category) {
+    _categoryNameController.text = category.name;
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Edit Category', style: _dialogTitle),
+          content: TextField(
+            controller: _categoryNameController,
+            decoration: _commonInputDecoration(labelText: 'Category Name'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final updatedName = _categoryNameController.text.trim();
+                if (updatedName.isNotEmpty) {
+                  final updatedCategory = Category(
+                    id: category.id,
+                    userId: category.userId,
+                    name: updatedName,
+                    type: _selectedType,
+                    createdAt: category.createdAt,
+                    icon: Category.getIconForCategory(updatedName),
+                  );
+                  await _firebaseService.updateCategory(updatedCategory);
+                  Navigator.of(context).pop(true);
+                } else {
+                  MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
+                }
+              },
+              child: const Text('Update'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _deleteCategory(BuildContext context, Category category) async {
@@ -446,67 +502,6 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
             SnackBar(content: Text('Error deleting category: $e')),
           );
         }
-      }
-    }
-  }
-
-  Future<void> _addCategory() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      MessageUtils.showSuccessMessage(context, 'User not logged in.');
-      return;
-    }
-
-    if (_categoryNameController.text.trim().isEmpty) {
-      MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
-      return;
-    }
-
-    final newCategory = Category(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      userId: user.uid,
-      name: _categoryNameController.text.trim(),
-      type: _selectedType,
-      createdAt: DateTime.now(),
-    );
-
-    try {
-      await _firebaseService.addCategory(newCategory);
-      if (mounted) {
-        MessageUtils.showSuccessMessage(context, 'Category added successfully!');
-        _categoryNameController.clear();
-        if (widget.popAfterChange) {
-          Navigator.of(context).pop(true);
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding category: $e')),
-        );
-      }
-    }
-  }
-
-  Future<void> _updateCategory(Category oldCategory) async {
-    final updatedCategory = Category(
-      id: oldCategory.id,
-      userId: oldCategory.userId,
-      name: _categoryNameController.text.trim(),
-      type: _selectedType,
-      createdAt: oldCategory.createdAt,
-    );
-
-    try {
-      await _firebaseService.updateCategory(updatedCategory);
-      if (mounted) {
-        MessageUtils.showSuccessMessage(context, 'Category updated successfully!');
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error updating category: $e')),
-        );
       }
     }
   }
