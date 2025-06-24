@@ -374,7 +374,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  overflow: TextOverflow.visible,
                 ),
               ],
             ),
@@ -446,85 +446,98 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Month selector card
-                          Card(
-                            elevation: _cardElevation,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(_cardBorderRadius),
-                            ),
-                            color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.95),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'Current Month: $_selectedMonth',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        color: Theme.of(context).textTheme.titleLarge?.color,
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
-                                    onPressed: () => _selectMonth(context),
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: _verticalSpacing),
+                          // REMOVED: Card with month selector and date picker
+                          // const SizedBox(height: _verticalSpacing),
 
-                          // Summary cards
+                          // Summary cards (Income, Expenses, Balance) - replaced with a single frosted glass card
                           LayoutBuilder(
                             builder: (context, constraints) {
+                              final currencyProvider = Provider.of<CurrencyProvider>(context);
+                              double fontSize = constraints.maxWidth > 600 ? 20.0 : 16.0;
+                              double iconSize = constraints.maxWidth > 600 ? 32.0 : 24.0;
                               return Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildSummaryCard(
-                                        'income',
-                                        totalIncome,
-                                        Colors.green[600]!,
-                                        Icons.arrow_upward,
-                                        constraints.maxWidth,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(_cardBorderRadius + 8),
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: Theme.of(context).brightness == Brightness.dark
+                                              ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                                              : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                        borderRadius: BorderRadius.circular(_cardBorderRadius + 8),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(0.07),
+                                            blurRadius: 12,
+                                            offset: Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            // Income
+                                            _frostedSummaryItem(
+                                              context,
+                                              icon: Icons.arrow_upward,
+                                              label: 'Income',
+                                              value: '${currencyProvider.currencySymbol}${currencyProvider.convert(totalIncome).toStringAsFixed(2)}',
+                                              color: Colors.green[600]!,
+                                              fontSize: fontSize,
+                                              iconSize: iconSize,
+                                            ),
+                                            Container(
+                                              width: 1,
+                                              height: 48,
+                                              color: Colors.white.withOpacity(0.18),
+                                            ),
+                                            // Expenses
+                                            _frostedSummaryItem(
+                                              context,
+                                              icon: Icons.arrow_downward,
+                                              label: 'Expenses',
+                                              value: '${currencyProvider.currencySymbol}${currencyProvider.convert(totalExpenses).toStringAsFixed(2)}',
+                                              color: Colors.red[600]!,
+                                              fontSize: fontSize,
+                                              iconSize: iconSize,
+                                            ),
+                                            Container(
+                                              width: 1,
+                                              height: 48,
+                                              color: Colors.white.withOpacity(0.18),
+                                            ),
+                                            // Balance
+                                            _frostedSummaryItem(
+                                              context,
+                                              icon: Icons.account_balance_wallet,
+                                              label: 'Balance',
+                                              value: '${currencyProvider.currencySymbol}${currencyProvider.convert(balance).toStringAsFixed(2)}',
+                                              color: Colors.orange[700]!,
+                                              fontSize: fontSize,
+                                              iconSize: iconSize,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                    SizedBox(width: 12),
-                                    Expanded(
-                                      child: _buildSummaryCard(
-                                        'expenses',
-                                        totalExpenses,
-                                        Colors.red[600]!,
-                                        Icons.arrow_downward,
-                                        constraints.maxWidth,
-                                      ),
-                                    ),
-                                    SizedBox(width: 12),
-                                    Expanded(
-                                      child: _buildSummaryCard(
-                                        'balance',
-                                        balance,
-                                        Colors.orange[700]!,
-                                        Icons.account_balance_wallet,
-                                        constraints.maxWidth,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               );
                             },
                           ),
-                          const SizedBox(height: _verticalSpacing),
+                          const SizedBox(height: 8),
 
                           // Pie chart card
                           _buildBudgetCardSection(context),
-                          const SizedBox(height: _verticalSpacing),
+                          const SizedBox(height: 8),
 
                           // Shortcuts section
                           Stack(
@@ -571,59 +584,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     const SizedBox(height: 12),
                                     LayoutBuilder(
                                       builder: (context, constraints) {
-                                        // Calculate card width for 3 cards in a row
-                                        double availableWidth = constraints.maxWidth - 2 * _horizontalPadding;
-                                        double cardWidth = (availableWidth - 32) / 3; // 32 for spacing between 3 cards
-                                        return Column(
-                                          children: [
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                              children: [
-                                                _buildShortcutCard(
-                                                  _getShortcuts()[0]['title'],
-                                                  _getShortcuts()[0]['icon'],
-                                                  _getShortcuts()[0]['screen'],
-                                                  cardWidth,
-                                                ),
-                                                _buildShortcutCard(
-                                                  _getShortcuts()[1]['title'],
-                                                  _getShortcuts()[1]['icon'],
-                                                  _getShortcuts()[1]['screen'],
-                                                  cardWidth,
-                                                ),
-                                                _buildShortcutCard(
-                                                  _getShortcuts()[2]['title'],
-                                                  _getShortcuts()[2]['icon'],
-                                                  _getShortcuts()[2]['screen'],
-                                                  cardWidth,
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 16),
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                              children: [
-                                                _buildShortcutCard(
-                                                  _getShortcuts()[3]['title'],
-                                                  _getShortcuts()[3]['icon'],
-                                                  _getShortcuts()[3]['screen'],
-                                                  cardWidth,
-                                                ),
-                                                _buildShortcutCard(
-                                                  _getShortcuts()[4]['title'],
-                                                  _getShortcuts()[4]['icon'],
-                                                  _getShortcuts()[4]['screen'],
-                                                  cardWidth,
-                                                ),
-                                                _buildShortcutCard(
-                                                  _getShortcuts()[5]['title'],
-                                                  _getShortcuts()[5]['icon'],
-                                                  _getShortcuts()[5]['screen'],
-                                                  cardWidth,
-                                                ),
-                                              ],
-                                            ),
-                                          ],
+                                        double minCardWidth = 110;
+                                        int crossAxisCount = (constraints.maxWidth / minCardWidth).floor().clamp(1, 3);
+                                        double cardWidth = (constraints.maxWidth - (crossAxisCount - 1) * 8) / crossAxisCount;
+                                        return GridView.count(
+                                          crossAxisCount: crossAxisCount,
+                                          shrinkWrap: true,
+                                          physics: NeverScrollableScrollPhysics(),
+                                          mainAxisSpacing: 8,
+                                          crossAxisSpacing: 8,
+                                          childAspectRatio: 1.05,
+                                          children: List.generate(_getShortcuts().length, (i) {
+                                            final shortcut = _getShortcuts()[i];
+                                            return _buildShortcutCard(
+                                              shortcut['title'],
+                                              shortcut['icon'],
+                                              shortcut['screen'],
+                                              cardWidth,
+                                            );
+                                          }),
                                         );
                                       },
                                     ),
@@ -632,7 +611,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: _verticalSpacing),
+                          const SizedBox(height: 8),
 
                           // Recent transactions header
                           Row(
@@ -865,98 +844,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildSummaryCard(String key, double amount, Color color, IconData icon, double maxWidth) {
-    final currencyProvider = Provider.of<CurrencyProvider>(context);
-    
-    double cardWidth;
-    double fontSize;
-    double iconSize;
-    
-    if (maxWidth > 900) {
-      cardWidth = 200;
-      fontSize = 20;
-      iconSize = 32;
-    } else if (maxWidth > 600) {
-      cardWidth = 180;
-      fontSize = 18;
-      iconSize = 28;
-    } else if (maxWidth > 400) {
-      cardWidth = (maxWidth - 48) / 3;
-      fontSize = 16;
-      iconSize = 24;
-    } else {
-      cardWidth = maxWidth - 32;
-      fontSize = 16;
-      iconSize = 24;
-    }
-
-    Color cardColor = Theme.of(context).cardColor;
-    Color borderColor = color;
-    Color iconColor = color;
-    if (key == 'income') {
-      cardColor = Colors.green[600]!;
-      borderColor = Colors.green[600]!;
-      iconColor = Colors.white;
-    } else if (key == 'expenses') {
-      cardColor = Colors.red[600]!;
-      borderColor = Colors.red[600]!;
-      iconColor = Colors.white;
-    } else if (key == 'balance') {
-      cardColor = Colors.orange[700]!;
-      borderColor = Colors.orange[700]!;
-      iconColor = Colors.white;
-    }
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.8, end: 1),
-      duration: Duration(milliseconds: 600 + (key == 'income' ? 0 : key == 'expenses' ? 100 : 200)),
-      curve: Curves.elasticOut,
-      builder: (context, value, child) {
-        return Transform.scale(
-          scale: value,
-          child: SizedBox(
-            width: cardWidth,
-            child: Card(
-              color: cardColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(_cardBorderRadius),
-                side: BorderSide(color: borderColor, width: 2),
-              ),
-              elevation: _cardElevation,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    Icon(icon, color: iconColor, size: iconSize),
-                    const SizedBox(height: 8),
-                    Text(
-                      key.toUpperCase(),
-                      style: GoogleFonts.poppins(
-                        fontSize: fontSize * 0.8,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '${currencyProvider.currencySymbol}${currencyProvider.convert(amount).toStringAsFixed(2)}',
-                        style: GoogleFonts.poppins(
-                          fontSize: fontSize,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+  Widget _frostedSummaryItem(BuildContext context, {required IconData icon, required String label, required String value, required Color color, required double fontSize, required double iconSize}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.18),
+            shape: BoxShape.circle,
           ),
-        );
-      },
+          padding: EdgeInsets.all(iconSize * 0.32),
+          child: Icon(icon, color: color, size: iconSize),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: fontSize * 0.8,
+            fontWeight: FontWeight.w500,
+            color: Theme.of(context).textTheme.titleMedium?.color?.withOpacity(0.85),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: fontSize,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 
