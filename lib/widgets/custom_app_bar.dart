@@ -41,7 +41,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             title,
             style: Theme.of(context).appBarTheme.titleTextStyle ?? const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
-          backgroundColor: (backgroundColor ?? Colors.blue[200]?.withOpacity(0.35)),
+          backgroundColor: backgroundColor ?? Theme.of(context).appBarTheme.backgroundColor ?? Theme.of(context).colorScheme.primary,
           foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
           elevation: elevation ?? 0,
           actions: [

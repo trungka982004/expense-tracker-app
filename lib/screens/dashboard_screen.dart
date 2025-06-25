@@ -98,34 +98,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(_horizontalPadding),
-                    child: _buildSummaryCard(transactions),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(_horizontalPadding)
-                        .copyWith(top: _verticalSpacing, bottom: _verticalSpacing),
-                    child: _buildBudgetCardSection(context),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _horizontalPadding,
-                      vertical: _verticalSpacing,
+                  child: Center(
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: 600),
+                      padding: const EdgeInsets.all(_horizontalPadding),
+                      child: _buildSummaryCard(transactions),
                     ),
-                    child: _buildQuickAccessSection(context),
                   ),
                 ),
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _horizontalPadding,
-                      vertical: _verticalSpacing,
+                  child: Center(
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: 600),
+                      padding: EdgeInsets.only(
+                        left: _horizontalPadding,
+                        right: _horizontalPadding,
+                        top: _verticalSpacing,
+                        bottom: _verticalSpacing,
+                      ),
+                      child: _buildBudgetCardSection(context),
                     ),
-                    child: _buildRecentTransactionsHeader(context),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: 600),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: _horizontalPadding,
+                        vertical: _verticalSpacing,
+                      ),
+                      child: _buildQuickAccessSection(context),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: 600),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: _horizontalPadding,
+                        vertical: _verticalSpacing,
+                      ),
+                      child: _buildRecentTransactionsHeader(context),
+                    ),
                   ),
                 ),
                 if (transactions.isEmpty)
@@ -292,16 +308,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     final balance = totalIncome - totalExpenses;
 
+    final displayIncome = currencyProvider.convert(totalIncome);
+    final displayExpenses = currencyProvider.convert(totalExpenses);
+    final displayBalance = currencyProvider.convert(balance);
+
     return LayoutBuilder(
       builder: (context, constraints) {
+        final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
         double fontSize = constraints.maxWidth > 600 ? 20.0 : 16.0;
         double iconSize = constraints.maxWidth > 600 ? 32.0 : 24.0;
+        double cardPadding = isLandscape ? 12.0 : 20.0;
+        if (isLandscape) {
+          fontSize *= 0.85;
+          iconSize *= 0.85;
+        }
         return ClipRRect(
           borderRadius: BorderRadius.circular(_cardBorderRadius),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(cardPadding),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor.withOpacity(0.4),
                 borderRadius: BorderRadius.circular(_cardBorderRadius),
@@ -310,9 +336,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _frostedSummaryItem(context, icon: Icons.arrow_upward, label: 'Income', value: '${currencyProvider.currencySymbol}${NumberFormat.compact().format(totalIncome)}', color: Colors.green, fontSize: fontSize, iconSize: iconSize),
-                  _frostedSummaryItem(context, icon: Icons.arrow_downward, label: 'Expenses', value: '${currencyProvider.currencySymbol}${NumberFormat.compact().format(totalExpenses)}', color: Colors.red, fontSize: fontSize, iconSize: iconSize),
-                  _frostedSummaryItem(context, icon: Icons.account_balance_wallet, label: 'Balance', value: '${currencyProvider.currencySymbol}${NumberFormat.compact().format(balance)}', color: Theme.of(context).colorScheme.primary, fontSize: fontSize, iconSize: iconSize),
+                  _frostedSummaryItem(context, icon: Icons.arrow_upward, label: 'Income', value: '${currencyProvider.currencySymbol}${NumberFormat.compact().format(displayIncome)}', color: Colors.green, fontSize: fontSize, iconSize: iconSize),
+                  _frostedSummaryItem(context, icon: Icons.arrow_downward, label: 'Expenses', value: '${currencyProvider.currencySymbol}${NumberFormat.compact().format(displayExpenses)}', color: Colors.red, fontSize: fontSize, iconSize: iconSize),
+                  _frostedSummaryItem(context, icon: Icons.account_balance_wallet, label: 'Balance', value: '${currencyProvider.currencySymbol}${NumberFormat.compact().format(displayBalance)}', color: Theme.of(context).colorScheme.primary, fontSize: fontSize, iconSize: iconSize),
                 ],
               ),
             ),
@@ -493,12 +519,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   const SizedBox(height: 24),
                                   Text(
-                                    '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${currencyProvider.convert(cat.limit!).toStringAsFixed(0)}',
+                                    currencyProvider.currency == 'VND'
+                                        ? '${currencyProvider.currencySymbol}${CurrencyProvider.formatVND(currencyProvider.convert(spent).round())} / ${currencyProvider.currencySymbol}${CurrencyProvider.formatVND(currencyProvider.convert(cat.limit!).round())}'
+                                        : '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${currencyProvider.convert(cat.limit!).toStringAsFixed(0)}',
                                     style: GoogleFonts.poppins(
                                       color: Colors.white,
                                       fontSize: 22,
                                       letterSpacing: 1,
-                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -560,30 +587,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildQuickAccessGrid() {
     final shortcuts = _getShortcuts();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        double minCardWidth = 110;
-        int crossAxisCount = (constraints.maxWidth / minCardWidth).floor();
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: shortcuts.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.0,
-          ),
-          itemBuilder: (context, i) {
-            final shortcut = shortcuts[i];
-            return _buildShortcutCard(
-              shortcut['title'],
-              shortcut['icon'],
-              shortcut['color'],
-              shortcut['onTap'],
-            );
-          },
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final crossAxisCount = isLandscape ? 3 : 2;
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      itemCount: shortcuts.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 1.0,
+      ),
+      itemBuilder: (context, i) {
+        final shortcut = shortcuts[i];
+        return _buildShortcutCard(
+          shortcut['title'],
+          shortcut['icon'],
+          shortcut['color'],
+          shortcut['onTap'],
         );
       },
     );
@@ -631,6 +654,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildShortcutCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final double iconSize = isLandscape ? 24 : 32;
+    final double fontSize = isLandscape ? 11 : 13;
+    final double cardPadding = isLandscape ? 8 : 12;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(_cardBorderRadius),
@@ -639,7 +666,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
           child: Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(cardPadding),
             decoration: BoxDecoration(
               color: color.withOpacity(0.15),
               borderRadius: BorderRadius.circular(_cardBorderRadius),
@@ -649,14 +676,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(icon, size: 32, color: color),
-                const SizedBox(height: 8),
+                Icon(icon, size: iconSize, color: color),
+                SizedBox(height: isLandscape ? 6 : 8),
                 Text(
                   title,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
-                    fontSize: 13,
+                    fontSize: fontSize,
                     color: Theme.of(context).brightness == Brightness.dark
                         ? Colors.white70
                         : null,

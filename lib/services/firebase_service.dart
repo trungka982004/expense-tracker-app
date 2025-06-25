@@ -255,6 +255,24 @@ class FirebaseService {
     await _firestore.collection('categories').doc(category.id).update(category.toMap());
   }
 
+  Future<void> resetAllBudgets(String type) async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) throw Exception('User not authenticated');
+
+    final querySnapshot = await _firestore
+        .collection('categories')
+        .where('userId', isEqualTo: userId)
+        .where('type', isEqualTo: type)
+        .get();
+
+    final batch = _firestore.batch();
+    for (final doc in querySnapshot.docs) {
+      batch.update(doc.reference, {'limit': 0.0});
+    }
+
+    await batch.commit();
+  }
+
   // Transactions Collection
   Future<void> addTransaction(ExpenseTransaction transaction) async {
     String userId = _auth.currentUser?.uid ?? '';
@@ -294,6 +312,14 @@ class FirebaseService {
 
   Future<void> deleteTransaction(String transactionId) async {
     await _firestore.collection('transactions').doc(transactionId).delete();
+  }
+
+  Future<void> deleteTransactions(List<String> transactionIds) async {
+    final batch = _firestore.batch();
+    for (final id in transactionIds) {
+      batch.delete(_firestore.collection('transactions').doc(id));
+    }
+    await batch.commit();
   }
 
   Future<void> updateTransaction(ExpenseTransaction transaction) async {

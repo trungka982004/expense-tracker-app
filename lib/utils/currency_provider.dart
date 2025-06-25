@@ -1,57 +1,60 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter/material.dart';
 
 class CurrencyProvider with ChangeNotifier {
-  String _currencySymbol = '\$'; // Default to USD symbol
+  String _currency = 'USD';
+  
+  static final Map<String, double> _rates = {
+    'USD': 1.0,
+    'EUR': 0.93,
+    'GBP': 0.79,
+    'JPY': 157.64,
+    'VND': 26155.0,
+  };
 
-  String get currencySymbol => _currencySymbol;
+  static final Map<String, String> _symbols = {
+    'USD': '\$',
+    'EUR': '€',
+    'GBP': '£',
+    'JPY': '¥',
+    'VND': '₫',
+  };
 
   CurrencyProvider() {
-    _loadCurrencyPreference();
+    _loadCurrency();
   }
 
-  Future<void> _loadCurrencyPreference() async {
+  String get currency => _currency;
+  String get currencySymbol => _symbols[_currency] ?? '\$';
+
+  Future<void> _loadCurrency() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedCurrency = prefs.getString('currency');
-    if (savedCurrency == 'VND') {
-      _currencySymbol = '₫';
-    } else {
-      _currencySymbol = '\$';
-    }
+    _currency = prefs.getString('currency') ?? 'USD';
     notifyListeners();
   }
 
-  Future<void> setCurrency(String currency) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('currency', currency);
-    if (currency == 'VND') {
-      _currencySymbol = '₫';
-    } else {
-      _currencySymbol = '\$';
+  Future<void> setCurrency(String newCurrency) async {
+    if (_rates.containsKey(newCurrency)) {
+      _currency = newCurrency;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('currency', newCurrency);
+      notifyListeners();
     }
-    notifyListeners();
   }
 
-  // Format VND with dot separators (e.g., 1.000.000)
-  static String formatVND(num amount) {
-    final str = amount.toStringAsFixed(0);
-    final buffer = StringBuffer();
-    int count = 0;
-    for (int i = str.length - 1; i >= 0; i--) {
-      buffer.write(str[i]);
-      count++;
-      if (count == 3 && i != 0) {
-        buffer.write('.');
-        count = 0;
-      }
-    }
-    return buffer.toString().split('').reversed.join();
+  double convert(double amountInBase) {
+    return amountInBase * (_rates[_currency] ?? 1.0);
   }
 
-  double get exchangeRate => _currencySymbol == '₫' ? 26000.0 : 1.0;
+  double convertToBase(double amountInCurrentCurrency) {
+    return amountInCurrentCurrency / (_rates[_currency] ?? 1.0);
+  }
 
-  double convert(double amountInUSD) {
-    return amountInUSD * exchangeRate;
+  static String formatVND(int amount) {
+    final format = NumberFormat.currency(locale: 'vi_VN', symbol: '');
+    return format.format(amount).trim();
   }
 }
 

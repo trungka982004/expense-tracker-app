@@ -123,6 +123,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     required String labelText, 
     String? suffixText,
     Widget? suffixIcon,
+    String? hintText,
   }) {
     return InputDecoration(
       labelText: labelText,
@@ -144,6 +145,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       suffixText: suffixText,
       suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      hintText: hintText,
     );
   }
 
@@ -154,9 +156,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _setupAvatarListener();
     _categoriesFuture = _firebaseService.getCategories().first;
     if (widget.transaction != null) {
+      final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
       // Pre-fill form fields if editing an existing transaction
       final transaction = widget.transaction!;
-      _amountController.text = transaction.amount.toStringAsFixed(2);
+      // When editing, the stored amount is in the base currency (USD).
+      // We need to convert it to the currently selected display currency.
+      final displayAmount = currencyProvider.convert(transaction.amount);
+      _amountController.text = displayAmount.toStringAsFixed(2);
       _descriptionController.text = transaction.description;
       _selectedType = transaction.type;
       _selectedDate = transaction.date;
@@ -250,15 +256,78 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   void _submitForm() async {
     if (_formKey.currentState!.validate()) {
-      // For editing, use the existing transaction's ID; otherwise, generate a new one.
+      final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
       final String transactionId = widget.transaction?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
+
+      String amountStr = _amountController.text.replaceAll('.', '');
+      double? amountInCurrentCurrency = double.tryParse(amountStr);
+      if (amountInCurrentCurrency == null || amountInCurrentCurrency <= 0) {
+        // If empty, use default
+        if (_amountController.text.isEmpty) {
+          amountInCurrentCurrency = currencyProvider.currency == 'VND' ? 1000 : 1;
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Please enter a valid positive amount.')),
+          );
+          return;
+        }
+      }
+      final amountInBaseCurrency = currencyProvider.convertToBase(amountInCurrentCurrency);
+
+      // --- PREVENT NEGATIVE BALANCE AND OVER-BUDGET ---
+      final allTransactions = await _firebaseService.getTransactions().first;
+      double totalIncome = 0;
+      double totalExpenses = 0;
+      for (var tx in allTransactions) {
+        if (tx.type == 'Income') totalIncome += tx.amount;
+        if (tx.type == 'Expense') totalExpenses += tx.amount;
+      }
+      double balance = totalIncome - totalExpenses;
+      // If editing, remove the old transaction amount from the balance
+      if (widget.transaction != null && widget.transaction!.type == 'Expense') {
+        balance += widget.transaction!.amount;
+      }
+      if (_selectedType == 'Expense' && amountInBaseCurrency > balance) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('This expense would make your balance negative!'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      // Check category budget limit
+      if (_selectedType == 'Expense' && _selectedCategory != null) {
+        final allCategories = await _firebaseService.getCategories().first;
+        final cat = allCategories.firstWhere((c) => c.name == _selectedCategory!.name, orElse: () => _selectedCategory!);
+        if (cat.limit != null && cat.limit! > 0) {
+          double spent = 0;
+          for (var tx in allTransactions) {
+            if (tx.type == 'Expense' && tx.category == cat.name) spent += tx.amount;
+          }
+          // If editing, remove the old transaction amount from the spent
+          if (widget.transaction != null && widget.transaction!.type == 'Expense' && widget.transaction!.category == cat.name) {
+            spent -= widget.transaction!.amount;
+          }
+          if (spent + amountInBaseCurrency > cat.limit!) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('This expense would exceed the budget limit for this category!'),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            return;
+          }
+        }
+      }
+      // --- END CHECKS ---
 
       final transaction = ExpenseTransaction(
         id: transactionId,
         userId: _currentUser!.uid, // Ensure userId is always from current user
-        amount: Provider.of<CurrencyProvider>(context, listen: false).currencySymbol == '₫'
-            ? double.parse(_amountController.text.replaceAll('.', ''))
-            : double.parse(_amountController.text),
+        amount: amountInBaseCurrency,
         description: _descriptionController.text,
         date: _selectedDate,
         type: _selectedType,
@@ -267,7 +336,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
       try {
         if (widget.transaction == null) {
-          // Add new transaction
           await _firebaseService.addTransaction(transaction);
           if (mounted) {
             Navigator.pushNamedAndRemoveUntil(
@@ -278,10 +346,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             MessageUtils.showSuccessMessage(context, 'Transaction added successfully');
           }
         } else {
-          // Update existing transaction
           await _firebaseService.updateTransaction(transaction);
           if (mounted) {
-            Navigator.pop(context, 'Transaction updated successfully!'); // Return message to previous screen
+            Navigator.pop(context, 'Transaction updated successfully!');
           }
         }
       } catch (e) {
@@ -308,18 +375,20 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double maxFormWidth = screenWidth * 0.95 > 700 ? 700 : screenWidth * 0.95;
     final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
-
     return Scaffold(
-      backgroundColor: Colors.transparent, // Important for background gradient
-      extendBodyBehindAppBar: true, // Allow body to extend behind app bar
+      extendBodyBehindAppBar: true,
       appBar: CustomAppBar(
         title: widget.transaction == null ? 'Add Transaction' : 'Edit Transaction',
-        backgroundColor: Colors.transparent, // Make app bar transparent
-        elevation: 0,
         showBack: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: theme.brightness == Brightness.dark
@@ -329,57 +398,42 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             end: Alignment.bottomRight,
           ),
         ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
-                  padding: const EdgeInsets.all(24.0),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: theme.brightness == Brightness.dark
-                          ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
-                          : [Colors.white.withOpacity(0.5), Colors.white.withOpacity(0.3)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Type selection (Expense/Income)
-                        _buildTypeSelector(theme),
-                        const SizedBox(height: 24),
+        child: SingleChildScrollView(
+          child: Center(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: maxFormWidth),
+              padding: EdgeInsets.only(
+                left: 16.0,
+                right: 16.0,
+                top: MediaQuery.of(context).padding.top + kToolbarHeight,
+                bottom: 16.0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Type selection (Expense/Income)
+                  _buildTypeSelector(theme),
+                  const SizedBox(height: 24),
 
-                        // Amount field
-                        _buildAmountField(context, currencyProvider),
-                        const SizedBox(height: 24),
+                  // Amount field
+                  _buildAmountField(context, currencyProvider),
+                  const SizedBox(height: 24),
 
-                        // Description field
-                        _buildDescriptionField(),
-                        const SizedBox(height: 24),
+                  // Description field
+                  _buildDescriptionField(),
+                  const SizedBox(height: 24),
 
-                        // Date picker
-                        _buildDatePickerField(context),
-                        const SizedBox(height: 24),
+                  // Date picker
+                  _buildDatePickerField(context),
+                  const SizedBox(height: 24),
 
-                        // Category selection
-                        _buildCategorySelector(theme),
-                        const SizedBox(height: 32),
+                  // Category selection
+                  _buildCategorySelector(theme),
+                  const SizedBox(height: 32),
 
-                        // Submit button
-                        _buildSubmitButton(),
-                      ],
-                    ),
-                  ),
-                ),
+                  // Submit button
+                  _buildSubmitButton(),
+                ],
               ),
             ),
           ),
@@ -435,24 +489,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   Widget _buildAmountField(BuildContext context, CurrencyProvider currencyProvider) {
+    String defaultHint = '1';
+    if (currencyProvider.currency == 'VND') defaultHint = '1.000';
     return TextFormField(
       controller: _amountController,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.digitsOnly,
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
       ],
-      decoration: _commonInputDecoration(
-        labelText: 'Amount',
-        suffixText: currencyProvider.currencySymbol, // Dynamically get currency symbol
-        suffixIcon: IconButton(
-          icon: const Icon(Icons.clear),
-          onPressed: () => _amountController.clear(),
-        ),
-      ),
-      style: _dropdownItemText,
       onChanged: (value) {
-        if (currencyProvider.currencySymbol == '₫') {
-          // Remove all dots before parsing
+        if (currencyProvider.currency == 'VND') {
           String raw = value.replaceAll('.', '');
           if (raw.isEmpty) {
             _amountController.text = '';
@@ -466,15 +512,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
         }
       },
+      decoration: _commonInputDecoration(
+        labelText: 'Amount',
+        suffixText: currencyProvider.currencySymbol, // Dynamically get currency symbol
+        suffixIcon: IconButton(
+          icon: const Icon(Icons.clear),
+          onPressed: () => _amountController.clear(),
+        ),
+        hintText: defaultHint,
+      ),
+      style: _dropdownItemText,
       validator: (value) {
         if (value == null || value.isEmpty) {
-          return 'Please enter an amount.';
+          return null; // Allow empty, will handle in submit
         }
-        String raw = value;
-        if (currencyProvider.currencySymbol == '₫') {
-          raw = value.replaceAll('.', '');
-        }
-        final double? amount = double.tryParse(raw);
+        final double? amount = double.tryParse(value.replaceAll('.', ''));
         if (amount == null) {
           return 'Please enter a valid number.';
         }

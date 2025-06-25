@@ -78,39 +78,44 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
           // Main content
           SafeArea(
             bottom: false,
-            child: Column(
-              children: [
-                const SizedBox(height: kToolbarHeight), // Padding for AppBar
-                Expanded(
-                  child: ChangeNotifierProvider(
-                    create: (_) => avm.AnalysisViewModel(),
-                    child: Consumer<avm.AnalysisViewModel>(
-                      builder: (context, viewModel, child) {
-                        return viewModel.isLoading
-                            ? const Center(child: CircularProgressIndicator())
-                            : viewModel.error != null
-                                ? Center(child: Text(viewModel.error!, style: GoogleFonts.poppins(color: Colors.red)))
-                                : RefreshIndicator(
-                                    onRefresh: viewModel.fetchDataAndAnalyze,
-                                    child: ListView(
-                                      padding: const EdgeInsets.all(16.0),
-                                      children: [
-                                        _buildHeader(context, viewModel),
-                                        const SizedBox(height: 24),
-                                        _buildChartSection(context, viewModel),
-                                        const SizedBox(height: 24),
-                                        _buildCategoryList(context, viewModel),
-                                        const SizedBox(height: 24),
-                                        if (viewModel.suggestions.isNotEmpty)
-                                          _buildSuggestionsSection(context, viewModel),
-                                      ],
-                                    ),
-                                  );
-                      },
+            child: Center(
+              child: Container(
+                constraints: BoxConstraints(maxWidth: 600),
+                child: Column(
+                  children: [
+                    const SizedBox(height: kToolbarHeight), // Padding for AppBar
+                    Expanded(
+                      child: ChangeNotifierProvider(
+                        create: (_) => avm.AnalysisViewModel(),
+                        child: Consumer<avm.AnalysisViewModel>(
+                          builder: (context, viewModel, child) {
+                            return viewModel.isLoading
+                                ? const Center(child: CircularProgressIndicator())
+                                : viewModel.error != null
+                                    ? Center(child: Text(viewModel.error!, style: GoogleFonts.poppins(color: Colors.red)))
+                                    : RefreshIndicator(
+                                        onRefresh: viewModel.fetchDataAndAnalyze,
+                                        child: ListView(
+                                          padding: const EdgeInsets.all(16.0),
+                                          children: [
+                                            _buildHeader(context, viewModel),
+                                            const SizedBox(height: 24),
+                                            _buildChartSection(context, viewModel),
+                                            const SizedBox(height: 24),
+                                            _buildCategoryList(context, viewModel),
+                                            const SizedBox(height: 24),
+                                            if (viewModel.suggestions.isNotEmpty)
+                                              _buildSuggestionsSection(context, viewModel),
+                                          ],
+                                        ),
+                                      );
+                          },
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],

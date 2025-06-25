@@ -136,93 +136,106 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Build profile section
   Widget _buildProfileSection() {
     final avatarUrl = Provider.of<UserProvider>(context).avatarUrl;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      elevation: 2,
-      color: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                  backgroundImage: ImageUtils.getImageProvider(avatarUrl),
-                  child: avatarUrl == null
-                      ? Icon(
-                          Icons.person,
-                          size: 30,
-                          color: Theme.of(context).colorScheme.onSecondaryContainer,
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _username,
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).textTheme.titleLarge?.color,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _email,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.edit, color: Theme.of(context).colorScheme.primary),
-                  onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                      ),
-                      builder: (context) => Padding(
-                        padding: EdgeInsets.only(
-                          bottom: MediaQuery.of(context).viewInsets.bottom,
-                        ),
-                        child: ProfileEditDrawer(
-                          currentUsername: _username,
-                          currentEmail: _email,
-                          currentAvatarUrl: _avatarUrl,
-                          onSave: (String newUsername, String newEmail, String? newAvatarUrl) {
-                            if (mounted) {
-                              setState(() {
-                                _username = newUsername;
-                                _email = newEmail;
-                                _avatarUrl = newAvatarUrl;
-                              });
-                              MessageUtils.showSuccessMessage(context, 'Profile updated successfully!');
-                            }
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ],
+    return Column(
+      children: [
+        const SizedBox(height: 24),
+        Center(
+          child: CircleAvatar(
+            radius: 40,
+            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+            backgroundImage: ImageUtils.getImageProvider(avatarUrl),
+            child: avatarUrl == null
+                ? Icon(
+                    Icons.person,
+                    size: 40,
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
+                  )
+                : null,
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            _username,
+            style: GoogleFonts.poppins(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).textTheme.titleLarge?.color,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            _email,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Card(
+            elevation: 2,
+            color: Theme.of(context).cardColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                  ),
+                  builder: (context) => Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).viewInsets.bottom,
+                    ),
+                    child: ProfileEditDrawer(
+                      currentUsername: _username,
+                      currentEmail: _email,
+                      currentAvatarUrl: _avatarUrl,
+                      onSave: (String newUsername, String newEmail, String? newAvatarUrl) {
+                        if (mounted) {
+                          setState(() {
+                            _username = newUsername;
+                            _email = newEmail;
+                            _avatarUrl = newAvatarUrl;
+                          });
+                          MessageUtils.showSuccessMessage(context, 'Profile updated successfully!');
+                        }
+                      },
+                    ),
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.person, color: Theme.of(context).iconTheme.color),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Edit Profile',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: Theme.of(context).textTheme.titleLarge?.color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 
@@ -402,80 +415,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return _isLoadingUserData
         ? const Center(child: CircularProgressIndicator())
-        : ListView(
-            padding: const EdgeInsets.all(16.0),
-            children: [
-              SizedBox(height: MediaQuery.of(context).padding.top + kToolbarHeight),
-              _buildProfileSection(),
-              _buildSectionHeader('Preferences'),
-              _buildThemeToggle(),
-              _buildCurrencySelector(),
-              _buildSectionHeader('Account'),
-              _buildSettingItem(
-                icon: Icons.lock_outline,
-                title: 'Change Password',
-                itemKey: 'change_password',
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
-                  );
-                },
+        : Center(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 600),
+              child: ListView(
+                padding: const EdgeInsets.all(16.0),
+                children: [
+                  SizedBox(height: MediaQuery.of(context).padding.top + kToolbarHeight),
+                  _buildProfileSection(),
+                  _buildSectionHeader('Preferences'),
+                  _buildThemeToggle(),
+                  _buildCurrencySelector(),
+                  _buildSectionHeader('Account'),
+                  _buildSettingItem(
+                    icon: Icons.lock_outline,
+                    title: 'Change Password',
+                    itemKey: 'change_password',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                      );
+                    },
+                  ),
+                  _buildSectionHeader('Support'),
+                  _buildSettingItem(
+                    icon: Icons.help_outline,
+                    title: 'Help & Feedback',
+                    itemKey: 'help',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _showHelpFeedbackDialog(context),
+                  ),
+                  _buildSettingItem(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Privacy Policy',
+                    itemKey: 'privacy',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _showPrivacyPolicyDialog(context),
+                  ),
+                  _buildSettingItem(
+                    icon: Icons.gavel_outlined,
+                    title: 'Terms of Service',
+                    itemKey: 'terms',
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => _showTermsOfServiceDialog(context),
+                  ),
+                  _buildSectionHeader('Danger Zone'),
+                  _buildSettingItem(
+                    icon: Icons.delete_forever_outlined,
+                    title: 'Delete Account',
+                    itemKey: 'delete',
+                    textColor: Theme.of(context).colorScheme.error,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
+                    onTap: () async {
+                      final confirm = await MessageUtils.showConfirmationDialog(
+                        context,
+                        'Delete Account?',
+                        'This action is permanent and cannot be undone. All your data will be lost.',
+                      );
+                      if (confirm) {
+                        MessageUtils.showSuccessMessage(context, 'Account deletion requested.');
+                        // Implement deletion logic here
+                      }
+                    },
+                  ),
+                  _buildSettingItem(
+                    icon: Icons.logout,
+                    title: 'Logout',
+                    itemKey: 'logout',
+                    textColor: Theme.of(context).colorScheme.error,
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
+                    onTap: () async {
+                      await FirebaseAuth.instance.signOut();
+                      Navigator.of(context).pushNamedAndRemoveUntil('/login', (Route<dynamic> route) => false);
+                    },
+                  ),
+                ],
               ),
-              _buildSectionHeader('Support'),
-              _buildSettingItem(
-                icon: Icons.help_outline,
-                title: 'Help & Feedback',
-                itemKey: 'help',
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => _showHelpFeedbackDialog(context),
-              ),
-              _buildSettingItem(
-                icon: Icons.privacy_tip_outlined,
-                title: 'Privacy Policy',
-                itemKey: 'privacy',
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => _showPrivacyPolicyDialog(context),
-              ),
-              _buildSettingItem(
-                icon: Icons.gavel_outlined,
-                title: 'Terms of Service',
-                itemKey: 'terms',
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => _showTermsOfServiceDialog(context),
-              ),
-              _buildSectionHeader('Danger Zone'),
-              _buildSettingItem(
-                icon: Icons.delete_forever_outlined,
-                title: 'Delete Account',
-                itemKey: 'delete',
-                textColor: Theme.of(context).colorScheme.error,
-                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
-                onTap: () async {
-                  final confirm = await MessageUtils.showConfirmationDialog(
-                    context,
-                    'Delete Account?',
-                    'This action is permanent and cannot be undone. All your data will be lost.',
-                  );
-                  if (confirm) {
-                    MessageUtils.showSuccessMessage(context, 'Account deletion requested.');
-                    // Implement deletion logic here
-                  }
-                },
-              ),
-              _buildSettingItem(
-                icon: Icons.logout,
-                title: 'Logout',
-                itemKey: 'logout',
-                textColor: Theme.of(context).colorScheme.error,
-                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
-                onTap: () async {
-                  await FirebaseAuth.instance.signOut();
-                  Navigator.of(context).pushNamedAndRemoveUntil('/login', (Route<dynamic> route) => false);
-                },
-              ),
-            ],
+            ),
           );
   }
 
@@ -515,7 +533,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 .setCurrency(newValue);
           }
         },
-        items: <String>['USD', 'EUR', 'GBP', 'JPY', 'VND']
+        items: <String>['USD', 'VND']
             .map<DropdownMenuItem<String>>((String value) {
           return DropdownMenuItem<String>(
             value: value,
