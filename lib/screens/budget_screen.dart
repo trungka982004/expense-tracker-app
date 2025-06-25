@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:ui';
+import '../widgets/custom_app_bar.dart';
 
 class BudgetScreen extends StatefulWidget {
   const BudgetScreen({super.key});

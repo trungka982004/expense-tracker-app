@@ -38,7 +38,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Consistent spacing constants
   static const double _horizontalPadding = 16.0;
-  static const double _verticalSpacing = 16.0;
+  static const double _verticalSpacing = 12.0;
   static const double _cardBorderRadius = 24.0;
   static const double _cardElevation = 4.0;
 
@@ -82,7 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent, // Handled by HomeScreen gradient
+      backgroundColor: Colors.transparent,
       body: StreamBuilder<List<ExpenseTransaction>>(
         stream: _transactionsStream,
         builder: (context, snapshot) {
@@ -100,20 +100,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(_horizontalPadding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: kToolbarHeight), // Space for AppBar
-                        _buildSummaryCard(transactions),
-                        const SizedBox(height: _verticalSpacing),
-                        _buildBudgetCardSection(context),
-                        const SizedBox(height: _verticalSpacing),
-                        _buildQuickAccessSection(context),
-                        const SizedBox(height: _verticalSpacing),
-                        _buildRecentTransactionsHeader(context),
-                        const SizedBox(height: 12),
-                      ],
+                    child: _buildSummaryCard(transactions),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(_horizontalPadding)
+                        .copyWith(top: _verticalSpacing, bottom: _verticalSpacing),
+                    child: _buildBudgetCardSection(context),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _horizontalPadding,
+                      vertical: _verticalSpacing,
                     ),
+                    child: _buildQuickAccessSection(context),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _horizontalPadding,
+                      vertical: _verticalSpacing,
+                    ),
+                    child: _buildRecentTransactionsHeader(context),
                   ),
                 ),
                 if (transactions.isEmpty)
@@ -121,7 +133,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Center(
                       child: Text(
                         'No transactions this month.',
-                        style: GoogleFonts.poppins(),
+                        style: GoogleFonts.poppins(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white70
+                              : Colors.black87,
+                        ),
                       ),
                     ),
                   )
@@ -130,7 +146,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _horizontalPadding,
+                            vertical: 4.0,
+                          ),
                           child: _buildTransactionTile(transactions[index]),
                         );
                       },
@@ -164,11 +183,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.info_outline, color: Colors.grey[600], size: 50),
+            Icon(Icons.info_outline, color: Theme.of(context).brightness == Brightness.dark ? Colors.grey[400] : Colors.grey[600], size: 50),
             const SizedBox(height: 10),
             Text(
               'no_transactions_for_this_month_yet',
-              style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[700]),
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white70
+                    : Colors.grey[700],
+              ),
             ),
           ],
         ),
@@ -316,7 +340,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: GoogleFonts.poppins(
             fontSize: fontSize * 0.8,
             fontWeight: FontWeight.w500,
-            color: Theme.of(context).textTheme.titleMedium?.color?.withOpacity(0.85),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white70
+                : Theme.of(context).textTheme.titleMedium?.color?.withOpacity(0.85),
           ),
         ),
         const SizedBox(height: 4),
@@ -376,8 +402,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               };
             }).toList();
             
-            final topBudgets = budgetWithSpent.where((b) => (b['percent'] as double) > 0).toList();
-            topBudgets.sort((a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
+            List<Map<String, dynamic>> expenseBudgets = budgetWithSpent
+                .where((b) => (b['category'] as Category).type == 'Expense' && (b['percent'] as double) > 0)
+                .toList();
+            expenseBudgets.sort((a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
+            List<Map<String, dynamic>> incomeBudgets = budgetWithSpent
+                .where((b) => (b['category'] as Category).type == 'Income' && (b['percent'] as double) > 0)
+                .toList();
+            incomeBudgets.sort((a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
+            final topBudgets = [
+              ...expenseBudgets.take(2),
+              ...incomeBudgets.take(2),
+            ]; // 2 top Expense + 2 top Income
 
             if (topBudgets.isEmpty) {
               return const SizedBox.shrink();
@@ -388,13 +424,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Budgets', style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text('Budgets', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleLarge?.color)),
                     TextButton.icon(
                       onPressed: () {
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BudgetScreen()));
                       },
                       icon: const Icon(Icons.add, size: 18),
-                      label: Text('ADD NEW', style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                      label: Text('ADD NEW', style: GoogleFonts.poppins(fontWeight: FontWeight.w500, color: theme.colorScheme.primary)),
                       style: TextButton.styleFrom(foregroundColor: theme.colorScheme.primary),
                     ),
                   ],
@@ -513,9 +549,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.bold,
+            color: Theme.of(context).textTheme.titleLarge?.color,
           ),
         ),
-        const SizedBox(height: _verticalSpacing),
+        const SizedBox(height: 8),
         _buildQuickAccessGrid(),
       ],
     );
@@ -530,12 +567,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
           itemCount: shortcuts.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
-            childAspectRatio: 1.05,
+            childAspectRatio: 1.0,
           ),
           itemBuilder: (context, i) {
             final shortcut = shortcuts[i];
@@ -577,6 +615,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'color': Colors.purple,
         'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AnalysisScreen())),
       },
+      {
+        'title': 'Transactions',
+        'icon': Icons.list_alt_outlined,
+        'color': Colors.teal,
+        'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionsScreen())),
+      },
+      {
+        'title': 'Settings',
+        'icon': Icons.settings,
+        'color': Colors.grey,
+        'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+      },
     ];
   }
 
@@ -607,6 +657,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white70
+                        : null,
                   ),
                 ),
               ],
@@ -618,55 +671,84 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildRecentTransactionsHeader(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Recent Transactions',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).textTheme.titleLarge?.color,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        TextButton(
-          onPressed: () {
-            // This is tricky without a direct way to control the PageView from here.
-            // A more robust solution uses a Provider or controller.
-            // For now, this button won't switch tabs.
-          },
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            'See all',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w500,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              'Recent Transactions',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).textTheme.titleLarge?.color,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-        ),
-      ],
+          TextButton(
+            onPressed: () {
+              // Logic for "See all"
+            },
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'See all',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white70
+                    : Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildTransactionTile(ExpenseTransaction transaction) {
     final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return ListTile(
       leading: Icon(
         Category.getIconForCategory(transaction.category),
-        color: transaction.type == 'Income' ? Colors.green : Colors.red,
+        color: transaction.type == 'Income'
+            ? (isDarkMode ? Colors.green[300] : Colors.green[700])
+            : (isDarkMode ? Colors.red[300] : Colors.red[700]),
+        size: 30,
       ),
-      title: Text(transaction.description, style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
-      subtitle: Text(transaction.category, style: GoogleFonts.poppins(fontSize: 12)),
+      title: Text(
+        transaction.description,
+        style: GoogleFonts.poppins(
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+          color: isDarkMode ? Colors.white : Colors.black87,
+        ),
+      ),
+      subtitle: Text(
+        transaction.category,
+        style: GoogleFonts.poppins(
+          fontSize: 14,
+          color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
+        ),
+      ),
       trailing: Text(
         '${transaction.type == 'Income' ? '+' : '-'} ${currencyProvider.currencySymbol}${NumberFormat.currency(symbol: '', decimalDigits: 2).format(currencyProvider.convert(transaction.amount))}',
-        style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: transaction.type == 'Income' ? Colors.green : Colors.red),
+        style: GoogleFonts.poppins(
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+          color: transaction.type == 'Income'
+              ? (isDarkMode ? Colors.green[300] : Colors.green[700])
+              : (isDarkMode ? Colors.red[300] : Colors.red[700]),
+        ),
       ),
     );
   }

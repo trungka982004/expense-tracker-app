@@ -24,7 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   final PageController _pageController = PageController();
   User? _currentUser;
-  final List<String> _titles = ['Dashboard', 'Transactions', 'Analysis', 'Budgets', 'Settings'];
+  final List<String> _titles = ['Dashboard', 'Transactions', 'Budgets', 'Settings'];
 
   @override
   void initState() {
@@ -38,6 +38,17 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _navigateToTab(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -48,7 +59,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       DashboardScreen(),
       TransactionsScreen(),
-      AnalysisScreen(),
       BudgetScreen(),
       SettingsScreen(),
     ];
@@ -63,6 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: CustomAppBar(
         title: _titles[_selectedIndex],
         backgroundColor: Colors.transparent,
+        onAvatarTap: () => _navigateToTab(3),
+        showBack: _selectedIndex != 0,
+        onBack: () => _navigateToTab(0),
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -143,10 +156,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: <Widget>[
                           Expanded(child: _buildNavigationItem(0, Icons.home, 'Home', iconSize, fontSize)),
                           Expanded(child: _buildNavigationItem(1, Icons.checklist, 'Transactions', iconSize, fontSize)),
-                          Expanded(child: _buildNavigationItem(2, Icons.analytics, 'Analysis', iconSize, fontSize)),
                           const SizedBox(width: 32),
-                          Expanded(child: _buildNavigationItem(3, Icons.account_balance, 'Budget', iconSize, fontSize)),
-                          Expanded(child: _buildNavigationItem(4, Icons.settings, 'Settings', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(2, Icons.account_balance, 'Budget', iconSize, fontSize)),
+                          Expanded(child: _buildNavigationItem(3, Icons.settings, 'Settings', iconSize, fontSize)),
                         ],
                       ),
                     ),
@@ -166,16 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final unselectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.6);
 
     return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedIndex = index;
-        });
-        _pageController.animateToPage(
-          index,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
-      },
+      onTap: () => _navigateToTab(index),
       borderRadius: BorderRadius.circular(16),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),

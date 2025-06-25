@@ -114,12 +114,11 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
         ),
         child: CustomScrollView(
           slivers: [
-            SliverAppBar(
-              title: Text('Manage Categories', style: _appBarTitle),
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              pinned: true,
-              centerTitle: true,
+            SliverToBoxAdapter(
+              child: CustomAppBar(
+                title: 'Manage Categories',
+                showBack: true,
+              ),
             ),
             SliverToBoxAdapter(
               child: Padding(

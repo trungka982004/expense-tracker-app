@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'dart:ui';
+import 'package:expense_tracker_aapp/screens/settings_screen.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -11,6 +12,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final Color? backgroundColor;
   final double? elevation;
+  final VoidCallback? onAvatarTap;
 
   const CustomAppBar({
     Key? key,
@@ -20,6 +22,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.backgroundColor,
     this.elevation,
+    this.onAvatarTap,
   }) : super(key: key);
 
   @override
@@ -38,7 +41,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             title,
             style: Theme.of(context).appBarTheme.titleTextStyle ?? const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
-          backgroundColor: (backgroundColor ?? Theme.of(context).appBarTheme.backgroundColor)?.withOpacity(0.4),
+          backgroundColor: (backgroundColor ?? Colors.blue[200]?.withOpacity(0.35)),
           foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
           elevation: elevation ?? 0,
           actions: [
@@ -46,16 +49,24 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             Consumer<UserProvider>(
               builder: (context, userProvider, _) => Padding(
                 padding: const EdgeInsets.only(right: 12.0),
-                child: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                  backgroundImage: ImageUtils.getImageProvider(userProvider.avatarUrl),
-                  child: userProvider.avatarUrl == null
-                      ? Icon(
-                          Icons.person,
-                          color: Theme.of(context).colorScheme.onSecondaryContainer,
-                        )
-                      : null,
+                child: GestureDetector(
+                  onTap: onAvatarTap ??
+                      () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        );
+                      },
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: Colors.blue[200]?.withOpacity(0.5),
+                    backgroundImage: ImageUtils.getImageProvider(userProvider.avatarUrl),
+                    child: userProvider.avatarUrl == null
+                        ? Icon(
+                            Icons.person,
+                            color: Colors.blue[900],
+                          )
+                        : null,
+                  ),
                 ),
               ),
             ),

@@ -400,89 +400,83 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        bottom: false,
-        child: _isLoadingUserData
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(16.0),
-                children: [
-                  const SizedBox(height: kToolbarHeight), // Space for AppBar
-                  _buildProfileSection(),
-                  _buildSectionHeader('Preferences'),
-                  _buildThemeToggle(),
-                  _buildCurrencySelector(),
-                  _buildSectionHeader('Account'),
-                  _buildSettingItem(
-                    icon: Icons.lock_outline,
-                    title: 'Change Password',
-                    itemKey: 'change_password',
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
-                      );
-                    },
-                  ),
-                  _buildSectionHeader('Support'),
-                  _buildSettingItem(
-                    icon: Icons.help_outline,
-                    title: 'Help & Feedback',
-                    itemKey: 'help',
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => _showHelpFeedbackDialog(context),
-                  ),
-                  _buildSettingItem(
-                    icon: Icons.privacy_tip_outlined,
-                    title: 'Privacy Policy',
-                    itemKey: 'privacy',
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => _showPrivacyPolicyDialog(context),
-                  ),
-                  _buildSettingItem(
-                    icon: Icons.gavel_outlined,
-                    title: 'Terms of Service',
-                    itemKey: 'terms',
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => _showTermsOfServiceDialog(context),
-                  ),
-                  _buildSectionHeader('Danger Zone'),
-                  _buildSettingItem(
-                    icon: Icons.delete_forever_outlined,
-                    title: 'Delete Account',
-                    itemKey: 'delete',
-                    textColor: Theme.of(context).colorScheme.error,
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
-                    onTap: () async {
-                      final confirm = await MessageUtils.showConfirmationDialog(
-                        context,
-                        'Delete Account?',
-                        'This action is permanent and cannot be undone. All your data will be lost.',
-                      );
-                      if (confirm) {
-                        MessageUtils.showSuccessMessage(context, 'Account deletion requested.');
-                        // Implement deletion logic here
-                      }
-                    },
-                  ),
-                  _buildSettingItem(
-                    icon: Icons.logout,
-                    title: 'Logout',
-                    itemKey: 'logout',
-                    textColor: Theme.of(context).colorScheme.error,
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
-                    onTap: () async {
-                      await FirebaseAuth.instance.signOut();
-                      Navigator.of(context).pushNamedAndRemoveUntil('/login', (Route<dynamic> route) => false);
-                    },
-                  ),
-                ],
+    return _isLoadingUserData
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(
+            padding: const EdgeInsets.all(16.0),
+            children: [
+              SizedBox(height: MediaQuery.of(context).padding.top + kToolbarHeight),
+              _buildProfileSection(),
+              _buildSectionHeader('Preferences'),
+              _buildThemeToggle(),
+              _buildCurrencySelector(),
+              _buildSectionHeader('Account'),
+              _buildSettingItem(
+                icon: Icons.lock_outline,
+                title: 'Change Password',
+                itemKey: 'change_password',
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                  );
+                },
               ),
-      ),
-    );
+              _buildSectionHeader('Support'),
+              _buildSettingItem(
+                icon: Icons.help_outline,
+                title: 'Help & Feedback',
+                itemKey: 'help',
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _showHelpFeedbackDialog(context),
+              ),
+              _buildSettingItem(
+                icon: Icons.privacy_tip_outlined,
+                title: 'Privacy Policy',
+                itemKey: 'privacy',
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _showPrivacyPolicyDialog(context),
+              ),
+              _buildSettingItem(
+                icon: Icons.gavel_outlined,
+                title: 'Terms of Service',
+                itemKey: 'terms',
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _showTermsOfServiceDialog(context),
+              ),
+              _buildSectionHeader('Danger Zone'),
+              _buildSettingItem(
+                icon: Icons.delete_forever_outlined,
+                title: 'Delete Account',
+                itemKey: 'delete',
+                textColor: Theme.of(context).colorScheme.error,
+                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
+                onTap: () async {
+                  final confirm = await MessageUtils.showConfirmationDialog(
+                    context,
+                    'Delete Account?',
+                    'This action is permanent and cannot be undone. All your data will be lost.',
+                  );
+                  if (confirm) {
+                    MessageUtils.showSuccessMessage(context, 'Account deletion requested.');
+                    // Implement deletion logic here
+                  }
+                },
+              ),
+              _buildSettingItem(
+                icon: Icons.logout,
+                title: 'Logout',
+                itemKey: 'logout',
+                textColor: Theme.of(context).colorScheme.error,
+                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Theme.of(context).colorScheme.error),
+                onTap: () async {
+                  await FirebaseAuth.instance.signOut();
+                  Navigator.of(context).pushNamedAndRemoveUntil('/login', (Route<dynamic> route) => false);
+                },
+              ),
+            ],
+          );
   }
 
   Widget _buildThemeToggle() {

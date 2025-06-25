@@ -317,6 +317,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         title: widget.transaction == null ? 'Add Transaction' : 'Edit Transaction',
         backgroundColor: Colors.transparent, // Make app bar transparent
         elevation: 0,
+        showBack: true,
       ),
       body: Container(
         decoration: BoxDecoration(

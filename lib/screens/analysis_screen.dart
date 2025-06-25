@@ -10,68 +10,222 @@ import '../widgets/suggestion_card.dart';
 import '../widgets/category_analysis_tile.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:toggle_switch/toggle_switch.dart';
+import '../widgets/custom_app_bar.dart';
 
-class AnalysisScreen extends StatelessWidget {
+class AnalysisScreen extends StatefulWidget {
   const AnalysisScreen({super.key});
 
   @override
+  State<AnalysisScreen> createState() => _AnalysisScreenState();
+}
+
+class _AnalysisScreenState extends State<AnalysisScreen> {
+  int _selectedIndex = 3; // 0: Dashboard, 1: Transactions, 2: Budgets, 3: Analysis, 4: Settings
+  final List<String> _titles = ['Dashboard', 'Transactions', 'Budgets', 'Analysis', 'Settings'];
+
+  void _onNavTap(int index) {
+    if (index == 3) return; // Already on Analysis
+    // Navigation logic: replace with your navigation method
+    switch (index) {
+      case 0:
+        Navigator.pushReplacementNamed(context, '/dashboard');
+        break;
+      case 1:
+        Navigator.pushReplacementNamed(context, '/transactions');
+        break;
+      case 2:
+        Navigator.pushReplacementNamed(context, '/budgets');
+        break;
+      case 4:
+        Navigator.pushReplacementNamed(context, '/settings');
+        break;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => avm.AnalysisViewModel(),
-      child: Consumer<avm.AnalysisViewModel>(
-        builder: (context, viewModel, child) {
-          final theme = Theme.of(context);
-          return Scaffold(
-            backgroundColor: Colors.transparent,
-            body: SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  const SizedBox(height: kToolbarHeight), // Padding for AppBar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-                    child: ToggleSwitch(
-                      minWidth: 150.0,
-                      initialLabelIndex: viewModel.selectedType.index,
-                      cornerRadius: 20.0,
-                      activeFgColor: theme.colorScheme.onPrimary,
-                      inactiveBgColor: theme.colorScheme.surface.withOpacity(0.2),
-                      inactiveFgColor: theme.colorScheme.onSurface,
-                      totalSwitches: 2,
-                      labels: const ['Expense', 'Income'],
-                      activeBgColors: [[theme.colorScheme.primary], [Colors.green[600]!]],
-                      onToggle: (index) {
-                        viewModel.changeType(index == 0 ? avm.AnalysisType.expense : avm.AnalysisType.income);
+    final theme = Theme.of(context);
+    return Scaffold(
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      appBar: CustomAppBar(
+        title: 'Analysis',
+        backgroundColor: Colors.transparent,
+        showBack: true,
+      ),
+      body: Stack(
+        children: [
+          // Frosted glass blue gradient background layer
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.zero,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: theme.brightness == Brightness.dark
+                          ? [Color(0xFF101A30), Colors.blue[900]!, Colors.blue[700]!]
+                          : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Main content
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                const SizedBox(height: kToolbarHeight), // Padding for AppBar
+                Expanded(
+                  child: ChangeNotifierProvider(
+                    create: (_) => avm.AnalysisViewModel(),
+                    child: Consumer<avm.AnalysisViewModel>(
+                      builder: (context, viewModel, child) {
+                        return viewModel.isLoading
+                            ? const Center(child: CircularProgressIndicator())
+                            : viewModel.error != null
+                                ? Center(child: Text(viewModel.error!, style: GoogleFonts.poppins(color: Colors.red)))
+                                : RefreshIndicator(
+                                    onRefresh: viewModel.fetchDataAndAnalyze,
+                                    child: ListView(
+                                      padding: const EdgeInsets.all(16.0),
+                                      children: [
+                                        _buildHeader(context, viewModel),
+                                        const SizedBox(height: 24),
+                                        _buildChartSection(context, viewModel),
+                                        const SizedBox(height: 24),
+                                        _buildCategoryList(context, viewModel),
+                                        const SizedBox(height: 24),
+                                        if (viewModel.suggestions.isNotEmpty)
+                                          _buildSuggestionsSection(context, viewModel),
+                                      ],
+                                    ),
+                                  );
                       },
                     ),
                   ),
-                  Expanded(
-                    child: viewModel.isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : viewModel.error != null
-                            ? Center(child: Text(viewModel.error!, style: GoogleFonts.poppins(color: Colors.red)))
-                            : RefreshIndicator(
-                                onRefresh: viewModel.fetchDataAndAnalyze,
-                                child: ListView(
-                                  padding: const EdgeInsets.all(16.0),
-                                  children: [
-                                    _buildHeader(context, viewModel),
-                                    const SizedBox(height: 24),
-                                    _buildChartSection(context, viewModel),
-                                    const SizedBox(height: 24),
-                                    _buildCategoryList(context, viewModel),
-                                    const SizedBox(height: 24),
-                                    if (viewModel.suggestions.isNotEmpty)
-                                      _buildSuggestionsSection(context, viewModel),
-                                  ],
-                                ),
-                              ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _buildBottomNavBar(context),
+    );
+  }
+
+  Widget _buildBottomNavBar(BuildContext context) {
+    final theme = Theme.of(context);
+    double barHeight = 56.0;
+    double iconSize = 20.0;
+    double fontSize = 10.0;
+    return SizedBox(
+      height: barHeight,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: theme.brightness == Brightness.dark
+                          ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
+                          : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.07),
+                        blurRadius: 12,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
                   ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Container(
+              height: barHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 2.0),
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: _buildNavigationItem(context, 0, Icons.home, 'Home', iconSize, fontSize)),
+                  Expanded(child: _buildNavigationItem(context, 1, Icons.checklist, 'Transactions', iconSize, fontSize)),
+                  const SizedBox(width: 32),
+                  Expanded(child: _buildNavigationItem(context, 2, Icons.account_balance, 'Budget', iconSize, fontSize)),
+                  Expanded(child: _buildNavigationItem(context, 4, Icons.settings, 'Settings', iconSize, fontSize)),
                 ],
               ),
             ),
-          );
-        },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavigationItem(BuildContext context, int index, IconData icon, String label, double iconSize, double fontSize) {
+    final isSelected = _selectedIndex == index;
+    final selectedColor = Theme.of(context).colorScheme.primary;
+    final unselectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.6);
+
+    return InkWell(
+      onTap: () => _onNavTap(index),
+      borderRadius: BorderRadius.circular(16),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: isSelected ? 6 : 4),
+        decoration: BoxDecoration(
+          color: isSelected ? selectedColor.withOpacity(0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  color: isSelected ? selectedColor : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+                padding: EdgeInsets.all(isSelected ? 8 : 4),
+                child: Icon(
+                  icon,
+                  color: isSelected ? Colors.white : unselectedColor,
+                  size: isSelected ? iconSize + 6 : iconSize,
+                ),
+              ),
+              const SizedBox(height: 2),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 250),
+                style: GoogleFonts.poppins(
+                  color: isSelected ? selectedColor : unselectedColor,
+                  fontSize: isSelected ? fontSize + 2 : fontSize,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
+                ),
+                child: Text(label),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

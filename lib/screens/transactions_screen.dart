@@ -174,72 +174,42 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return CustomScrollView(
-              slivers: [
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: kToolbarHeight + 16), // Padding for the AppBar
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
-                    child: StreamBuilder<List<ExpenseTransaction>>(
-                      stream: _firebaseService.getTransactions(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return const Center(child: CircularProgressIndicator());
-                        }
-                        if (snapshot.hasError) {
-                          return Center(child: Text('Error: \\${snapshot.error}'));
-                        }
-                        final transactions = snapshot.data ?? [];
-                        double totalIncome = 0;
-                        double totalExpenses = 0;
-                        for (var transaction in transactions) {
-                          if (transaction.type == 'Income') {
-                            totalIncome += transaction.amount;
-                          } else if (transaction.type == 'Expense') {
-                            totalExpenses += transaction.amount;
-                          }
-                        }
-                        final balance = totalIncome - totalExpenses;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+            return StreamBuilder<List<ExpenseTransaction>>(
+              stream: _firebaseService.getTransactions(),
+              builder: (context, snapshot) {
+                // handle loading/error
+                final transactions = snapshot.data ?? [];
+                double totalIncome = 0;
+                double totalExpenses = 0;
+                for (var transaction in transactions) {
+                  if (transaction.type == 'Income') totalIncome += transaction.amount;
+                  else if (transaction.type == 'Expense') totalExpenses += transaction.amount;
+                }
+                final balance = totalIncome - totalExpenses;
+                return CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(_horizontalPadding, 0, _horizontalPadding, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
                           children: [
                             _buildFilterSection(balance),
                             const SizedBox(height: _verticalSpacing),
                             _buildTypeFilterSection(constraints.maxWidth),
                             const SizedBox(height: _verticalSpacing),
                           ],
-                        );
-                      },
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_horizontalPadding, 0, _horizontalPadding, 80), // Added bottom padding
-                  sliver: StreamBuilder<List<ExpenseTransaction>>(
-                    stream: _firebaseService.getTransactions(),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const SliverToBoxAdapter(
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
-
-                      if (snapshot.hasError) {
-                        return SliverToBoxAdapter(
-                          child: Center(
-                            child: Text('Error: \\${snapshot.error}', style: _transactionCategory.copyWith(color: Theme.of(context).colorScheme.error)),
-                          ),
-                        );
-                      }
-
-                      final transactions = snapshot.data ?? [];
-                      return _buildResponsiveTransactionList(transactions, _selectedType, _selectedFilter, _selectedCategory, constraints.maxWidth, _selectedDate);
-                    },
-                  ),
-                ),
-              ],
+                    SliverPadding(
+                      padding: const EdgeInsets.only(bottom: 80),
+                      sliver: _buildResponsiveTransactionList(
+                        transactions, _selectedType, _selectedFilter, _selectedCategory, constraints.maxWidth, _selectedDate
+                      ),
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),
