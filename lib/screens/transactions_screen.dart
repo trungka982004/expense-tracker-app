@@ -32,6 +32,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   bool _isSelectionMode = false;
   final Set<ExpenseTransaction> _selectedTransactions = {};
   List<ExpenseTransaction> _filteredTransactions = [];
+  List<ExpenseTransaction> _allTransactions = [];
 
   // Consistent spacing constants
   static const double _horizontalPadding = 16.0;
@@ -41,6 +42,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   // Add a controller and search state
   final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<String> _searchTextNotifier = ValueNotifier<String>('');
 
   @override
   void initState() {
@@ -50,6 +52,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchTextNotifier.dispose();
     super.dispose();
   }
 
@@ -230,6 +233,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
           final transactions = snapshot.data ?? [];
+          // Store the latest transactions in state
+          if (_allTransactions != transactions) {
+            _allTransactions = transactions;
+          }
           double balance = 0;
           for (var tx in transactions) {
             balance += tx.type == 'Income' ? tx.amount : -tx.amount;
@@ -265,8 +272,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         ),
                       ),
                     ),
-                    _buildResponsiveTransactionList(
-                      transactions, _selectedType, _selectedFilter, _selectedCategory, constraints.maxWidth, _selectedDate
+                    ValueListenableBuilder<String>(
+                      valueListenable: _searchTextNotifier,
+                      builder: (context, searchText, _) {
+                        return _buildResponsiveTransactionList(
+                          _allTransactions, _selectedType, _selectedFilter, _selectedCategory, constraints.maxWidth, _selectedDate, searchText: searchText
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -292,8 +304,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           Expanded(
             child: TextField(
               controller: _searchController,
-              onChanged: (_) {
-                setState(() {}); // Just trigger rebuild for filtering
+              onChanged: (value) {
+                _searchTextNotifier.value = value;
               },
               decoration: InputDecoration(
                 hintText: 'Search transactions...',
@@ -671,7 +683,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Widget _buildResponsiveTransactionList(List<ExpenseTransaction> transactions, String typeFilter, String periodFilter, Category? categoryFilter, double maxWidth, DateTime selectedDate) {
+  Widget _buildResponsiveTransactionList(List<ExpenseTransaction> transactions, String typeFilter, String periodFilter, Category? categoryFilter, double maxWidth, DateTime selectedDate, {String? searchText}) {
     List<ExpenseTransaction> filteredTransactions = transactions;
 
     // Apply type filter
@@ -717,10 +729,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
 
     // Apply search filter
-    final searchText = _searchController.text.trim();
-    if (searchText.isNotEmpty) {
+    final effectiveSearchText = (searchText ?? _searchController.text).trim();
+    if (effectiveSearchText.isEmpty) {
+      // Show all (no filter)
+    } else if (effectiveSearchText.length == 1) {
+      // Show all (no filter), do not filter or refresh
+    } else {
+      // searchText.length >= 2
       filteredTransactions = filteredTransactions.where((t) =>
-        t.description.toLowerCase().contains(searchText.toLowerCase())
+        t.description.toLowerCase().contains(effectiveSearchText.toLowerCase())
       ).toList();
     }
 
