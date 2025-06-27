@@ -588,17 +588,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildQuickAccessGrid() {
     final shortcuts = _getShortcuts();
     final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
-    final crossAxisCount = isLandscape ? 3 : 2;
+    final crossAxisCount = isLandscape ? 6 : 3;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final gridHorizontalPadding = screenWidth > 400 ? 20.0 : 8.0;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.symmetric(horizontal: gridHorizontalPadding, vertical: 4),
       itemCount: shortcuts.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: crossAxisCount,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 1.0,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        childAspectRatio: 1.05,
       ),
       itemBuilder: (context, i) {
         final shortcut = shortcuts[i];
@@ -607,6 +609,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           shortcut['icon'],
           shortcut['color'],
           shortcut['onTap'],
+          isCompact: true,
         );
       },
     );
@@ -617,47 +620,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
       {
         'title': 'New Entry',
         'icon': Icons.add_circle_outline,
-        'color': Colors.blue,
+        'color': Color(0xFFFFF59D), // Light Yellow
         'onTap': () => Navigator.pushNamed(context, '/add_transaction'),
       },
       {
         'title': 'Categories',
         'icon': Icons.category_outlined,
-        'color': Colors.orange,
+        'color': Color(0xFFFF9800), // Orange
         'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoriesManageScreen())),
       },
       {
         'title': 'Budgets',
         'icon': Icons.assessment_outlined,
-        'color': Colors.green,
+        'color': Color(0xFFFFD600), // Strong Yellow
         'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
       },
       {
         'title': 'Analysis',
         'icon': Icons.pie_chart_outline,
-        'color': Colors.purple,
+        'color': Color(0xFF9C27B0), // Purple
         'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AnalysisScreen())),
       },
       {
         'title': 'Transactions',
         'icon': Icons.list_alt_outlined,
-        'color': Colors.teal,
+        'color': Color(0xFFFF5252), // Vibrant Red
         'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionsScreen())),
       },
       {
         'title': 'Settings',
         'icon': Icons.settings,
-        'color': Colors.grey,
+        'color': Color(0xFF757575), // Grey
         'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
       },
     ];
   }
 
-  Widget _buildShortcutCard(String title, IconData icon, Color color, VoidCallback onTap) {
+  Widget _buildShortcutCard(String title, IconData icon, Color color, VoidCallback onTap, {bool isCompact = false}) {
     final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
-    final double iconSize = isLandscape ? 24 : 32;
-    final double fontSize = isLandscape ? 11 : 13;
-    final double cardPadding = isLandscape ? 8 : 12;
+    final double iconSize = isCompact ? 16 : (isLandscape ? 22 : 28);
+    final double fontSize = isCompact ? 9 : (isLandscape ? 11 : 13);
+    final double cardPadding = isCompact ? 4 : (isLandscape ? 7 : 10);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(_cardBorderRadius),
@@ -668,26 +671,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Container(
             padding: EdgeInsets.all(cardPadding),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              gradient: LinearGradient(
+                colors: [
+                  color.withOpacity(0.18),
+                  color.withOpacity(0.10),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(_cardBorderRadius),
-              border: Border.all(color: Colors.white.withOpacity(0.1)),
+              border: Border.all(color: Colors.white.withOpacity(0.13)),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.18),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(icon, size: iconSize, color: color),
-                SizedBox(height: isLandscape ? 6 : 8),
+                Icon(
+                  icon,
+                  size: iconSize,
+                  color: color,
+                  shadows: [
+                    Shadow(
+                      color: color.withOpacity(0.18),
+                      blurRadius: 3,
+                    ),
+                  ],
+                ),
+                SizedBox(height: isCompact ? 2 : (isLandscape ? 5 : 7)),
                 Text(
                   title,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w700,
                     fontSize: fontSize,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white70
-                        : null,
+                    color: color,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
