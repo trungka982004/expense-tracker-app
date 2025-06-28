@@ -25,6 +25,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
   final TextEditingController _categoryNameController = TextEditingController();
   String _selectedType = 'Expense';
   Map<String, bool> _isCategoryItemHovered = {};
+  int _refreshKey = 0;
 
   @override
   void initState() {
@@ -253,6 +254,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                     ),
                     const SizedBox(height: 16),
                     StreamBuilder<List<Category>>(
+                      key: ValueKey(_refreshKey),
                       stream: _firebaseService.getCategories(),
                       builder: (context, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -316,7 +318,7 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                                         child: AnimatedContainer(
                                           duration: const Duration(milliseconds: 200),
                                           transform: Matrix4.identity()
-                                            ..translate(0.0, _isCategoryItemHovered[category.id] ?? false ? -4.0 : 0.0, 0.0),
+                                            ..translate(0.0, _isCategoryItemHovered[category.id] ?? false ? -4.0 : 0.0),
                                           child: ListTile(
                                             leading: Icon(
                                               category.type == 'Income' ? Icons.arrow_upward : Icons.arrow_downward,
@@ -424,6 +426,12 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
     try {
       await _firebaseService.addCategory(newCategory);
       if (mounted) {
+        // Force refresh cache to ensure immediate UI update
+        _firebaseService.forceRefreshCache();
+        // Increment refresh key to force StreamBuilder rebuild
+        setState(() {
+          _refreshKey++;
+        });
         MessageUtils.showSuccessMessage(context, 'Category added successfully!');
         _categoryNameController.clear();
         if (widget.popAfterChange) {
@@ -467,9 +475,19 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                     name: updatedName,
                     type: _selectedType,
                     createdAt: category.createdAt,
+                    limit: category.limit, // Preserve the limit
                     icon: Category.getIconForCategory(updatedName),
                   );
                   await _firebaseService.updateCategory(updatedCategory);
+                  if (mounted) {
+                    // Force refresh cache to ensure immediate UI update
+                    _firebaseService.forceRefreshCache();
+                    // Increment refresh key to force StreamBuilder rebuild
+                    setState(() {
+                      _refreshKey++;
+                    });
+                    MessageUtils.showSuccessMessage(context, 'Category updated successfully!');
+                  }
                   Navigator.of(context).pop(true);
                 } else {
                   MessageUtils.showSuccessMessage(context, 'Category name cannot be empty.');
@@ -493,6 +511,12 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
       try {
         await _firebaseService.deleteCategory(category.id);
         if (mounted) {
+          // Force refresh cache to ensure immediate UI update
+          _firebaseService.forceRefreshCache();
+          // Increment refresh key to force StreamBuilder rebuild
+          setState(() {
+            _refreshKey++;
+          });
           MessageUtils.showSuccessMessage(context, 'Category deleted successfully!');
           if (widget.popAfterChange) {
             Navigator.of(context).pop(true);

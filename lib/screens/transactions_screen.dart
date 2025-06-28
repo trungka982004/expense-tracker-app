@@ -33,6 +33,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   final Set<ExpenseTransaction> _selectedTransactions = {};
   List<ExpenseTransaction> _filteredTransactions = [];
   List<ExpenseTransaction> _allTransactions = [];
+  int _refreshKey = 0; // Add refresh key to force StreamBuilder rebuilds
 
   // Consistent spacing constants
   static const double _horizontalPadding = 16.0;
@@ -149,6 +150,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       try {
         await _firebaseService.deleteTransaction(transaction.id);
         if (mounted) {
+          // Force refresh cache to ensure immediate UI update
+          _firebaseService.forceRefreshCache();
+          // Increment refresh key to force StreamBuilder rebuild
+          setState(() {
+            _refreshKey++;
+          });
           MessageUtils.showSuccessMessage(context, 'Transaction deleted successfully!');
         }
       } catch (e) {
@@ -169,8 +176,16 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       context,
       _slideRoute(AddTransactionScreen(transaction: transaction)),
     );
-    if (result != null && result is String && mounted) {
-      MessageUtils.showSuccessMessage(context, result);
+    if (mounted) {
+      // Force refresh cache to ensure immediate UI update
+      _firebaseService.forceRefreshCache();
+      // Increment refresh key to force StreamBuilder rebuild
+      setState(() {
+        _refreshKey++;
+      });
+      if (result != null && result is String) {
+        MessageUtils.showSuccessMessage(context, result);
+      }
     }
   }
 
@@ -211,11 +226,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     if (confirm) {
       await _firebaseService.deleteTransactions(_selectedTransactions.map((t) => t.id).toList());
-      setState(() {
-        _selectedTransactions.clear();
-        _isSelectionMode = false;
-      });
-      MessageUtils.showSuccessMessage(context, 'Selected transactions deleted.');
+      if (mounted) {
+        // Force refresh cache to ensure immediate UI update
+        _firebaseService.forceRefreshCache();
+        // Increment refresh key to force StreamBuilder rebuild
+        setState(() {
+          _refreshKey++;
+          _selectedTransactions.clear();
+          _isSelectionMode = false;
+        });
+        MessageUtils.showSuccessMessage(context, 'Selected transactions deleted.');
+      }
     }
   }
 
@@ -225,6 +246,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent, // Let the gradient from HomeScreen show through
       body: StreamBuilder<List<ExpenseTransaction>>(
+        key: ValueKey(_refreshKey),
         stream: _firebaseService.getTransactions(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {

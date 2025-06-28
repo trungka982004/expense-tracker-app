@@ -25,6 +25,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
   final TextEditingController _limitController = TextEditingController();
   String _selectedType = 'Expense';
   final Map<String, bool> _expandedBudgets = {};
+  int _refreshKey = 0; // Add a refresh key to force StreamBuilder rebuild
 
   @override
   void dispose() {
@@ -110,7 +111,17 @@ class _BudgetScreenState extends State<BudgetScreen> {
                         icon: category.icon,
                       );
                       await _firebaseService.updateCategory(updated);
-                      if (mounted) Navigator.pop(context);
+                      if (mounted) {
+                        Navigator.pop(context);
+                        // Force refresh cache to ensure immediate UI update
+                        _firebaseService.forceRefreshCache();
+                        // Increment refresh key to force StreamBuilder rebuild
+                        setState(() {
+                          _refreshKey++;
+                        });
+                        // Show success message and force UI refresh
+                        MessageUtils.showSuccessMessage(context, 'Budget updated successfully!');
+                      }
                     },
                     child: Text('Save', style: GoogleFonts.poppins()),
                   ),
@@ -133,6 +144,12 @@ class _BudgetScreenState extends State<BudgetScreen> {
     if (confirmed) {
       await _firebaseService.resetAllBudgets(_selectedType);
       if (mounted) {
+        // Force refresh cache to ensure immediate UI update
+        _firebaseService.forceRefreshCache();
+        // Increment refresh key to force StreamBuilder rebuild
+        setState(() {
+          _refreshKey++;
+        });
         MessageUtils.showSuccessMessage(context, 'All $_selectedType budgets have been reset.');
       }
     }
@@ -170,8 +187,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   const SizedBox(height: kToolbarHeight), // Padding for AppBar
                   Expanded(
                     child: StreamBuilder<List<Category>>(
+                      key: ValueKey(_refreshKey),
                       stream: _firebaseService.getCategories(),
                       builder: (context, catSnapshot) {
+                        print('DEBUG: StreamBuilder categories - connectionState: ${catSnapshot.connectionState}, data length: ${catSnapshot.data?.length ?? 0}');
                         if (catSnapshot.connectionState == ConnectionState.waiting) {
                           return const Center(child: CircularProgressIndicator());
                         }
@@ -179,6 +198,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
                           return Center(child: Text('Error: ${catSnapshot.error}'));
                         }
                         final categories = (catSnapshot.data ?? []).where((c) => c.type == _selectedType).toList();
+                        print('DEBUG: Filtered categories for $_selectedType: ${categories.length}');
+                        for (var cat in categories) {
+                          print('DEBUG: Category: ${cat.name}, Type: ${cat.type}, Limit: ${cat.limit}');
+                        }
                         return StreamBuilder<List<ExpenseTransaction>>(
                           stream: _firebaseService.getTransactions(),
                           builder: (context, txSnapshot) {
@@ -288,29 +311,35 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                   ),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    child: Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.spaceBetween,
                                       children: [
-                                        ElevatedButton.icon(
-                                          onPressed: _showAddBudgetSheet,
-                                          icon: Icon(Icons.add),
-                                          label: Text('Add New Budget'),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: theme.colorScheme.primary,
-                                            foregroundColor: theme.colorScheme.onPrimary,
-                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        Flexible(
+                                          child: ElevatedButton.icon(
+                                            onPressed: _showAddBudgetSheet,
+                                            icon: Icon(Icons.add),
+                                            label: Text('Add New Budget'),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: theme.colorScheme.primary,
+                                              foregroundColor: theme.colorScheme.onPrimary,
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
                                           ),
                                         ),
-                                        OutlinedButton.icon(
-                                          onPressed: _resetBudgets,
-                                          icon: Icon(Icons.refresh),
-                                          label: Text('Reset Budgets'),
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: theme.colorScheme.primary,
-                                            side: BorderSide(color: theme.colorScheme.primary),
-                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        Flexible(
+                                          child: OutlinedButton.icon(
+                                            onPressed: _resetBudgets,
+                                            icon: Icon(Icons.refresh),
+                                            label: Text('Reset Budgets'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: theme.colorScheme.primary,
+                                              side: BorderSide(color: theme.colorScheme.primary),
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -332,6 +361,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                               tx.date.month == now.month)
                                           .fold(0.0, (sum, tx) => sum + tx.amount);
                                       final limit = cat.limit ?? 0;
+                                      print('DEBUG: Category ${cat.name} - limit: ${cat.limit}, displayed limit: $limit');
                                       final percentSpent = limit > 0 ? (spent / limit * 100).clamp(0, 999) : 0;
                                       Color barColor;
                                       if (cat.type == 'Income') {
@@ -426,12 +456,18 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                                     Row(
                                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                       children: [
-                                                        Text(
-                                                          '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${currencyProvider.convert(limit).toStringAsFixed(0)}',
-                                                          style: GoogleFonts.poppins(
-                                                            fontSize: 14,
-                                                            color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
-                                                          ),
+                                                        Builder(
+                                                          builder: (context) {
+                                                            final convertedLimit = currencyProvider.convert(limit);
+                                                            print('DEBUG: Displaying limit for ${cat.name} - original: $limit, converted: $convertedLimit, currency: ${currencyProvider.currency}');
+                                                            return Text(
+                                                              '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${convertedLimit.toStringAsFixed(0)}',
+                                                              style: GoogleFonts.poppins(
+                                                                fontSize: 14,
+                                                                color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
+                                                              ),
+                                                            );
+                                                          },
                                                         ),
                                                         Text(
                                                           '${percentSpent.toStringAsFixed(0)}%',
@@ -587,9 +623,26 @@ class _BudgetScreenState extends State<BudgetScreen> {
               TextField(
                 controller: _limitController,
                 keyboardType: TextInputType.number,
+                onChanged: (value) {
+                  if (currencyProvider.currency == 'VND') {
+                    String raw = value.replaceAll('.', '');
+                    if (raw.isEmpty) {
+                      _limitController.text = '';
+                      _limitController.selection = TextSelection.collapsed(offset: 0);
+                      return;
+                    }
+                    final formatted = CurrencyProvider.formatVND(int.parse(raw));
+                    _limitController.value = TextEditingValue(
+                      text: formatted,
+                      selection: TextSelection.collapsed(offset: formatted.length),
+                    );
+                  }
+                },
                 decoration: InputDecoration(
                   labelText: 'Limit',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  suffixText: currencyProvider.currencySymbol,
+                  hintText: currencyProvider.currency == 'VND' ? '1.000' : '1',
                 ),
               ),
               const SizedBox(height: 16),
@@ -603,25 +656,53 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   ElevatedButton(
                     onPressed: () async {
                       final newCategoryName = _nameController.text.trim();
-                      final limit = double.tryParse(_limitController.text);
-                      if (newCategoryName.isEmpty || limit == null || limit <= 0) {
+                      String valueStr = _limitController.text.replaceAll('.', '');
+                      double? limit = double.tryParse(valueStr);
+                      
+                      if (newCategoryName.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Please enter valid name and positive limit.')),
+                          SnackBar(content: Text('Please enter a category name.')),
                         );
                         return;
                       }
+                      
+                      if (limit == null || limit <= 0) {
+                        // If empty, use default
+                        if (_limitController.text.isEmpty) {
+                          limit = currencyProvider.currency == 'VND' ? 1000 : 1;
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Please enter a valid positive number.')),
+                          );
+                          return;
+                        }
+                      }
+                      
                       final limitInBase = currencyProvider.convertToBase(limit);
+                      print('DEBUG: Creating budget with limit: $limit, limitInBase: $limitInBase, current currency: ${currencyProvider.currency}');
                       final newCategory = Category(
                         id: DateTime.now().millisecondsSinceEpoch.toString(),
                         userId: FirebaseAuth.instance.currentUser!.uid,
                         name: newCategoryName,
                         type: _type,
                         createdAt: DateTime.now(),
-                        limit: limitInBase,
+                        limit: limitInBase, // Store in base currency
                         icon: Category.getIconForCategory(newCategoryName),
                       );
+                      print('DEBUG: New category limit: ${newCategory.limit}');
+                      print('DEBUG: Category toMap: ${newCategory.toMap()}');
                       await _firebaseService.addCategory(newCategory);
-                      if (mounted) Navigator.pop(context);
+                      if (mounted) {
+                        Navigator.pop(context);
+                        // Force refresh cache to ensure immediate UI update
+                        _firebaseService.forceRefreshCache();
+                        // Increment refresh key to force StreamBuilder rebuild
+                        setState(() {
+                          _refreshKey++;
+                        });
+                        // Show success message
+                        MessageUtils.showSuccessMessage(context, 'Budget created successfully!');
+                      }
                     },
                     child: Text('Save', style: GoogleFonts.poppins()),
                   ),

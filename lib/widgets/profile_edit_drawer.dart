@@ -249,6 +249,9 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
             color: Colors.transparent,
             child: Container(
               width: 400, // Responsive max width
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.9,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF23263A) : Colors.white,
@@ -263,200 +266,203 @@ class _ProfileEditDrawerState extends State<ProfileEditDrawer> {
               ),
               child: Form(
                 key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Edit Profile',
-                      style: GoogleFonts.poppins(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : theme.colorScheme.primary,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Edit Profile',
+                        style: GoogleFonts.poppins(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : theme.colorScheme.primary,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    // Avatar Selection
-                    Center(
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          CircleAvatar(
-                            radius: 56,
-                            backgroundColor: isDark ? const Color(0xFF31344A) : theme.colorScheme.secondaryContainer,
-                            backgroundImage: _imageBytes != null
-                                ? MemoryImage(_imageBytes!)
-                                : ImageUtils.getImageProvider(_selectedAvatarUrl),
-                            child: _imageBytes == null && _selectedAvatarUrl == null
-                                ? Icon(
-                                    Icons.person,
-                                    size: 56,
-                                    color: isDark ? Colors.white54 : theme.colorScheme.primary,
-                                  )
-                                : null,
-                          ),
-                          // Remove button (red X)
-                          if (_selectedAvatarUrl != null || _imageBytes != null)
+                      const SizedBox(height: 24),
+                      // Avatar Selection
+                      Center(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CircleAvatar(
+                              radius: 56,
+                              backgroundColor: isDark ? const Color(0xFF31344A) : theme.colorScheme.secondaryContainer,
+                              backgroundImage: _imageBytes != null
+                                  ? MemoryImage(_imageBytes!)
+                                  : ImageUtils.getImageProvider(_selectedAvatarUrl),
+                              child: _imageBytes == null && _selectedAvatarUrl == null
+                                  ? Icon(
+                                      Icons.person,
+                                      size: 56,
+                                      color: isDark ? Colors.white54 : theme.colorScheme.primary,
+                                    )
+                                  : null,
+                            ),
+                            // Remove button (red X)
+                            if (_selectedAvatarUrl != null || _imageBytes != null)
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: Ink(
+                                    decoration: BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.red.withOpacity(0.2),
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(20),
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedAvatarUrl = null;
+                                          _imageBytes = null;
+                                        });
+                                      },
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(6.0),
+                                        child: Icon(Icons.close, color: Colors.white, size: 20),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            // Camera button (blue)
                             Positioned(
-                              top: 0,
+                              bottom: 0,
                               right: 0,
                               child: Material(
                                 color: Colors.transparent,
                                 child: Ink(
                                   decoration: BoxDecoration(
-                                    color: Colors.red,
+                                    color: isDark ? Colors.blue[300] : theme.colorScheme.primary,
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.red.withOpacity(0.2),
-                                        blurRadius: 6,
+                                        color: (isDark ? Colors.blue[300] : theme.colorScheme.primary)!.withOpacity(0.18),
+                                        blurRadius: 8,
                                       ),
                                     ],
                                   ),
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(20),
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedAvatarUrl = null;
-                                        _imageBytes = null;
-                                      });
-                                    },
+                                    onTap: _pickImage,
                                     child: const Padding(
-                                      padding: EdgeInsets.all(6.0),
-                                      child: Icon(Icons.close, color: Colors.white, size: 20),
+                                      padding: EdgeInsets.all(8.0),
+                                      child: Icon(Icons.camera_alt, color: Colors.white, size: 22),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          // Camera button (blue)
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Material(
-                              color: Colors.transparent,
-                              child: Ink(
-                                decoration: BoxDecoration(
-                                  color: isDark ? Colors.blue[300] : theme.colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: (isDark ? Colors.blue[300] : theme.colorScheme.primary)!.withOpacity(0.18),
-                                      blurRadius: 8,
-                                    ),
-                                  ],
-                                ),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(20),
-                                  onTap: _pickImage,
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(8.0),
-                                    child: Icon(Icons.camera_alt, color: Colors.white, size: 22),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    TextFormField(
-                      controller: _usernameController,
-                      decoration: InputDecoration(
-                        labelText: 'Username',
-                        labelStyle: GoogleFonts.poppins(color: isDark ? Colors.white70 : theme.hintColor),
-                        filled: true,
-                        fillColor: isDark ? const Color(0xFF23263A) : Colors.grey[100],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.blue[300]! : theme.colorScheme.primary, width: 2),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                      ),
-                      style: GoogleFonts.poppins(fontSize: 16, color: isDark ? Colors.white : null),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter a username';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 18),
-                    TextFormField(
-                      controller: _emailController,
-                      decoration: InputDecoration(
-                        labelText: 'Email',
-                        labelStyle: GoogleFonts.poppins(color: isDark ? Colors.white70 : theme.hintColor),
-                        filled: true,
-                        fillColor: isDark ? const Color(0xFF23263A) : Colors.grey[100],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.blue[300]! : theme.colorScheme.primary, width: 2),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                      ),
-                      style: GoogleFonts.poppins(fontSize: 16, color: isDark ? Colors.white : null),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter an email';
-                        }
-                        if (!value.contains('@') || !value.contains('.')) {
-                          return 'Please enter a valid email';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _saveChanges,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isDark ? Colors.blue[300] : theme.colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          shape: RoundedRectangleBorder(
+                      const SizedBox(height: 28),
+                      TextFormField(
+                        controller: _usernameController,
+                        decoration: InputDecoration(
+                          labelText: 'Username',
+                          labelStyle: GoogleFonts.poppins(color: isDark ? Colors.white70 : theme.hintColor),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF23263A) : Colors.grey[100],
+                          border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
                           ),
-                          elevation: 2,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? Colors.blue[300]! : theme.colorScheme.primary, width: 2),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                         ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 22,
-                                width: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                ),
-                              )
-                            : Text(
-                                'Save Changes',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
+                        style: GoogleFonts.poppins(fontSize: 16, color: isDark ? Colors.white : null),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter a username';
+                          }
+                          return null;
+                        },
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 18),
+                      TextFormField(
+                        controller: _emailController,
+                        decoration: InputDecoration(
+                          labelText: 'Email',
+                          labelStyle: GoogleFonts.poppins(color: isDark ? Colors.white70 : theme.hintColor),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF23263A) : Colors.grey[100],
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey[300]!),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? Colors.blue[300]! : theme.colorScheme.primary, width: 2),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                        ),
+                        style: GoogleFonts.poppins(fontSize: 16, color: isDark ? Colors.white : null),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter an email';
+                          }
+                          if (!value.contains('@') || !value.contains('.')) {
+                            return 'Please enter a valid email';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 28),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _saveChanges,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isDark ? Colors.blue[300] : theme.colorScheme.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 18),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            elevation: 2,
+                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 22,
+                                  width: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                )
+                              : Text(
+                                  'Save Changes',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 16), // Extra bottom padding
+                    ],
+                  ),
                 ),
               ),
             ),

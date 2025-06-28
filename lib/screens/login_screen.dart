@@ -48,9 +48,13 @@ class _LoginScreenState extends State<LoginScreen> {
       } on FirebaseAuthException catch (e) {
         String message;
         if (e.code == 'user-not-found' || e.code == 'wrong-password') {
-          message = 'Invalid email or password';
+          message = 'Invalid email/username or password';
         } else if (e.code == 'invalid-email') {
-          message = 'Invalid email format';
+          message = 'Invalid email format (if using email)';
+        } else if (e.code == 'too-many-requests') {
+          message = 'Too many failed attempts. Please try again later.';
+        } else if (e.code == 'user-disabled') {
+          message = 'This account has been disabled.';
         } else {
           message = 'An error occurred. Please try again.';
         }
@@ -59,6 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SnackBar(
               content: Text(message),
               backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
             ),
           );
         }
@@ -147,6 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       fontWeight: FontWeight.bold,
                                       color: Theme.of(context).textTheme.titleLarge?.color,
                                     ),
+                                    textAlign: TextAlign.center,
                                   ),
                                 ],
                               ),
@@ -155,8 +161,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextFormField(
                               controller: _emailController,
                               decoration: InputDecoration(
-                                labelText: 'email',
+                                labelText: 'Email or Username',
+                                hintText: 'Enter your email or username',
                                 labelStyle: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+                                hintStyle: GoogleFonts.poppins(
+                                  color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                                  fontSize: 14,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                   borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
@@ -171,9 +182,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 filled: true,
                                 fillColor: Theme.of(context).cardColor,
-                                prefixIcon: Icon(Icons.email_outlined, color: Theme.of(context).colorScheme.primary),
+                                prefixIcon: Icon(Icons.person_outline, color: Theme.of(context).colorScheme.primary),
                               ),
-                              keyboardType: TextInputType.emailAddress,
+                              keyboardType: TextInputType.text,
+                              textInputAction: TextInputAction.next,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Please enter your email or username';
@@ -260,15 +272,24 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 24),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'Don\'t have an account?',
-                                  style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+                                Flexible(
+                                  child: Text(
+                                    'Don\'t have an account?',
+                                    style: GoogleFonts.poppins(color: Theme.of(context).textTheme.bodyMedium?.color),
+                                  ),
                                 ),
+                                const SizedBox(width: 4),
                                 TextButton(
                                   onPressed: () {
                                     Navigator.push(context, _slideRoute(RegisterScreen()));
                                   },
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
                                   child: Text(
                                     'Sign Up',
                                     style: GoogleFonts.poppins(

@@ -238,9 +238,13 @@ class FirebaseService {
       name: category.name,
       type: category.type,
       createdAt: category.createdAt,
+      limit: category.limit,
       icon: category.icon,
     );
 
+    print('DEBUG: FirebaseService - Adding category: ${userCategory.name}, limit: ${userCategory.limit}');
+    print('DEBUG: FirebaseService - Category toMap: ${userCategory.toMap()}');
+    
     await _firestore.collection('categories').doc(userCategory.id).set(userCategory.toMap());
     _clearCache(); // Clear cache after update
   }
@@ -412,5 +416,10 @@ class FirebaseService {
     _cachedCategories = null;
     _cachedTransactions = null;
     _lastCacheUpdate = null;
+  }
+
+  // Public method to force refresh cache
+  void forceRefreshCache() {
+    _clearCache();
   }
 } 
