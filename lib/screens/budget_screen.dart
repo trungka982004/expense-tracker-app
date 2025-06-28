@@ -141,6 +141,14 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final currencyProvider = Provider.of<CurrencyProvider>(context);
     final theme = Theme.of(context);
     return Scaffold(
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      appBar: CustomAppBar(
+        title: 'Budgets',
+        backgroundColor: Colors.transparent,
+        showBack: true,
+        onBack: () => Navigator.of(context).pop(),
+      ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -152,12 +160,13 @@ class _BudgetScreenState extends State<BudgetScreen> {
           ),
         ),
         child: SafeArea(
+          bottom: false,
           child: Center(
             child: Container(
               constraints: BoxConstraints(maxWidth: 600),
               child: Column(
                 children: [
-                  
+                  const SizedBox(height: kToolbarHeight), // Padding for AppBar
                   Expanded(
                     child: StreamBuilder<List<Category>>(
                       stream: _firebaseService.getCategories(),

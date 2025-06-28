@@ -14,10 +14,15 @@ import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/theme/theme_manager.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/providers/user_provider.dart';
+import 'package:expense_tracker_aapp/providers/data_provider.dart';
+import 'package:expense_tracker_aapp/utils/performance_utils.dart';
 
 void main() async {
   // Ensure Flutter is initialized
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Performance monitoring
+  PerformanceUtils.startTimer('App Initialization');
 
   try {
     await Firebase.initializeApp(
@@ -28,6 +33,8 @@ void main() async {
   } catch (e) {
     print('Error initializing Firebase: $e');
   }
+
+  PerformanceUtils.endTimer('App Initialization');
 
   runApp(
     const MyApp(),
@@ -44,6 +51,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<ThemeManager>(create: (_) => ThemeManager()),
         ChangeNotifierProvider<CurrencyProvider>(create: (_) => CurrencyProvider()),
         ChangeNotifierProvider<UserProvider>(create: (_) => UserProvider()),
+        ChangeNotifierProvider<DataProvider>(create: (_) => DataProvider()),
       ],
       child: Consumer<ThemeManager>(
         builder: (context, themeManager, child) {
@@ -62,6 +70,12 @@ class MyApp extends StatelessWidget {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (snapshot.hasData) {
+                    // Initialize data provider when user is authenticated
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      PerformanceUtils.trackOperation('Data Provider Initialization', () async {
+                        Provider.of<DataProvider>(context, listen: false).initializeStreams();
+                      });
+                    });
                     return const HomeScreen();
                   } else {
                     return const LoginScreen();
