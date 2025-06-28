@@ -457,7 +457,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Text('Budgets', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleLarge?.color)),
                     TextButton.icon(
                       onPressed: () {
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BudgetScreen()));
+                        widget.onTabChange?.call(2);
                       },
                       icon: const Icon(Icons.add, size: 18),
                       label: Text('ADD NEW', style: GoogleFonts.poppins(fontWeight: FontWeight.w500, color: theme.colorScheme.primary)),
@@ -516,7 +516,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       IconButton(
                                         icon: const Icon(Icons.more_horiz, color: Colors.white),
                                         onPressed: () {
-                                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BudgetScreen()));
+                                          widget.onTabChange?.call(2);
                                         },
                                       ),
                                     ],
@@ -637,7 +637,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'title': 'Budgets',
         'icon': Icons.assessment_outlined,
         'color': Color(0xFFFFD600), // Strong Yellow
-        'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
+        'onTap': () => widget.onTabChange?.call(2),
       },
       {
         'title': 'Analysis',
@@ -749,7 +749,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           TextButton(
             onPressed: () {
-              // Logic for "See all"
+              widget.onTabChange?.call(1);
             },
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8.0),

@@ -330,8 +330,8 @@ class FirebaseService {
     return _firestore
         .collection('transactions')
         .where('userId', isEqualTo: userId)
-        .orderBy('date', descending: true)
-        .limit(100) // Limit to recent transactions
+        .orderBy('date')
+        .limit(100)
         .snapshots()
         .map((snapshot) {
       final transactions = snapshot.docs

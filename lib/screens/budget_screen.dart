@@ -11,7 +11,9 @@ import '../widgets/custom_app_bar.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
 
 class BudgetScreen extends StatefulWidget {
-  const BudgetScreen({super.key});
+  final bool isInBottomNavigation;
+  
+  const BudgetScreen({super.key, this.isInBottomNavigation = false});
 
   @override
   State<BudgetScreen> createState() => _BudgetScreenState();
@@ -142,10 +144,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       extendBody: true,
-      extendBodyBehindAppBar: true,
-      appBar: CustomAppBar(
+      
+      appBar: widget.isInBottomNavigation ? null : CustomAppBar(
         title: 'Budgets',
-        backgroundColor: Colors.transparent,
         showBack: true,
         onBack: () => Navigator.of(context).pop(),
       ),

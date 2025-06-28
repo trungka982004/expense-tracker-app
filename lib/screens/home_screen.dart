@@ -59,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       DashboardScreen(onTabChange: _navigateToTab),
       TransactionsScreen(),
-      BudgetScreen(),
+      BudgetScreen(isInBottomNavigation: true),
       SettingsScreen(),
     ];
   }
