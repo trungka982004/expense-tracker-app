@@ -408,32 +408,35 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 top: MediaQuery.of(context).padding.top + kToolbarHeight,
                 bottom: 16.0,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Type selection (Expense/Income)
-                  _buildTypeSelector(theme),
-                  const SizedBox(height: 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Type selection (Expense/Income)
+                    _buildTypeSelector(theme),
+                    const SizedBox(height: 24),
 
-                  // Amount field
-                  _buildAmountField(context, currencyProvider),
-                  const SizedBox(height: 24),
+                    // Amount field
+                    _buildAmountField(context, currencyProvider),
+                    const SizedBox(height: 24),
 
-                  // Description field
-                  _buildDescriptionField(),
-                  const SizedBox(height: 24),
+                    // Description field
+                    _buildDescriptionField(),
+                    const SizedBox(height: 24),
 
-                  // Date picker
-                  _buildDatePickerField(context),
-                  const SizedBox(height: 24),
+                    // Date picker
+                    _buildDatePickerField(context),
+                    const SizedBox(height: 24),
 
-                  // Category selection
-                  _buildCategorySelector(theme),
-                  const SizedBox(height: 32),
+                    // Category selection
+                    _buildCategorySelector(theme),
+                    const SizedBox(height: 32),
 
-                  // Submit button
-                  _buildSubmitButton(),
-                ],
+                    // Submit button
+                    _buildSubmitButton(),
+                  ],
+                ),
               ),
             ),
           ),

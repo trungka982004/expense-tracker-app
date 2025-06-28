@@ -21,7 +21,8 @@ import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'dart:ui';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final void Function(int)? onTabChange;
+  const DashboardScreen({Key? key, this.onTabChange}) : super(key: key);
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -172,6 +173,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       childCount: transactions.take(5).length,
                     ),
                   ),
+                SliverToBoxAdapter(
+                  child: SizedBox(height: 100),
+                ),
               ],
             ),
           );
@@ -645,13 +649,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'title': 'Transactions',
         'icon': Icons.list_alt_outlined,
         'color': Color(0xFFFF5252), // Vibrant Red
-        'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionsScreen())),
+        'onTap': () => widget.onTabChange?.call(1),
       },
       {
         'title': 'Settings',
         'icon': Icons.settings,
         'color': Color(0xFF757575), // Grey
-        'onTap': () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+        'onTap': () => widget.onTabChange?.call(3),
       },
     ];
   }

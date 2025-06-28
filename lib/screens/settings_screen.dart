@@ -491,6 +491,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Navigator.of(context).pushNamedAndRemoveUntil('/login', (Route<dynamic> route) => false);
                     },
                   ),
+                  const SizedBox(height: 100),
                 ],
               ),
             ),

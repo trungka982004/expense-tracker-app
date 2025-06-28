@@ -356,6 +356,9 @@ class _CategoriesManageScreenState extends State<CategoriesManageScreen> {
                 ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: SizedBox(height: 100),
+            ),
           ],
         ),
       ),

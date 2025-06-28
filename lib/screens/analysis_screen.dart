@@ -106,6 +106,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                                             const SizedBox(height: 24),
                                             if (viewModel.suggestions.isNotEmpty)
                                               _buildSuggestionsSection(context, viewModel),
+                                            const SizedBox(height: 100),
                                           ],
                                         ),
                                       );

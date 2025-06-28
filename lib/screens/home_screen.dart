@@ -57,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Widget> _buildScreens() {
     return [
-      DashboardScreen(),
+      DashboardScreen(onTabChange: _navigateToTab),
       TransactionsScreen(),
       BudgetScreen(),
       SettingsScreen(),

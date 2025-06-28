@@ -280,6 +280,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         );
                       },
                     ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: 100),
+                    ),
                   ],
                 ),
               );
