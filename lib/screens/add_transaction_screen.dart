@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/expense_transaction.dart';
 import '../services/firebase_service.dart';
 import '../models/category.dart';
+import '../models/wallet.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker_aapp/utils/message_utils.dart';
@@ -40,6 +41,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   User? _currentUser;
   bool _isManageCategoriesHovered = false; // Added for manage categories button hover state
   Future<List<Category>>? _categoriesFuture;
+  Future<List<Wallet>>? _walletsFuture;
+  Wallet? _selectedWallet;
 
   // Define text styles using Google Fonts
   TextStyle get _appBarTitle => GoogleFonts.poppins(
@@ -155,10 +158,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _currentUser = FirebaseAuth.instance.currentUser;
     _setupAvatarListener();
     _categoriesFuture = _firebaseService.getCategories().first;
+    _walletsFuture = _firebaseService.getWallets().first;
     if (widget.transaction != null) {
       final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
       // Pre-fill form fields if editing an existing transaction
       final transaction = widget.transaction!;
+      // Fetch the Wallet object based on the transaction's walletId
+      _firebaseService.getWallets().first.then((wallets) {
+        setState(() {
+          if (transaction.walletId != null) {
+            _selectedWallet = wallets.firstWhere(
+              (w) => w.id == transaction.walletId,
+              orElse: () => wallets.first,
+            );
+          }
+        });
+      });
       // When editing, the stored amount is in the base currency (USD).
       // We need to convert it to the currently selected display currency.
       final displayAmount = currencyProvider.convert(transaction.amount);
@@ -257,9 +272,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   void _submitForm() async {
     if (_formKey.currentState!.validate()) {
       final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
-      final String transactionId = widget.transaction?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
+      final String transactionId = widget.transaction?.id ?? FirebaseFirestore.instance.collection('transactions').doc().id;
 
-      String amountStr = _amountController.text.replaceAll('.', '');
+      String amountStr = _amountController.text;
+      if (currencyProvider.currency == 'VND') {
+        amountStr = amountStr.replaceAll('.', '');
+      }
       double? amountInCurrentCurrency = double.tryParse(amountStr);
       if (amountInCurrentCurrency == null || amountInCurrentCurrency <= 0) {
         // If empty, use default
@@ -276,21 +294,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
       // --- PREVENT NEGATIVE BALANCE AND OVER-BUDGET ---
       final allTransactions = await _firebaseService.getTransactions().first;
-      double totalIncome = 0;
-      double totalExpenses = 0;
-      for (var tx in allTransactions) {
-        if (tx.type == 'Income') totalIncome += tx.amount;
-        if (tx.type == 'Expense') totalExpenses += tx.amount;
+      double walletBalance = _selectedWallet?.balance ?? 0.0;
+      // If editing, remove the old transaction amount from the balance if it was on the same wallet
+      if (widget.transaction != null && widget.transaction!.type == 'Expense' && widget.transaction!.walletId == _selectedWallet?.id) {
+        walletBalance += widget.transaction!.amount;
       }
-      double balance = totalIncome - totalExpenses;
-      // If editing, remove the old transaction amount from the balance
-      if (widget.transaction != null && widget.transaction!.type == 'Expense') {
-        balance += widget.transaction!.amount;
-      }
-      if (_selectedType == 'Expense' && amountInBaseCurrency > balance) {
+      if (_selectedType == 'Expense' && amountInBaseCurrency > walletBalance) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('This expense would make your balance negative!'),
+            content: Text('This expense would exceed the selected wallet\'s balance!'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),
@@ -332,6 +344,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         date: _selectedDate,
         type: _selectedType,
         category: _selectedCategory?.name ?? 'Other',
+        walletId: _selectedWallet?.id,
+        walletName: _selectedWallet?.name,
       );
 
       try {
@@ -421,6 +435,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     _buildAmountField(context, currencyProvider),
                     const SizedBox(height: 24),
 
+                    // Wallet selector
+                    _buildWalletSelector(theme, currencyProvider),
+                    const SizedBox(height: 24),
+
                     // Description field
                     _buildDescriptionField(),
                     const SizedBox(height: 24),
@@ -442,6 +460,70 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildWalletSelector(ThemeData theme, CurrencyProvider currencyProvider) {
+    return FutureBuilder<List<Wallet>>(
+      future: _walletsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(
+            height: 50,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Text('Error loading wallets: ${snapshot.error}');
+        }
+        final wallets = snapshot.data ?? [];
+        if (wallets.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        
+        // Set default wallet if none is selected
+        if (_selectedWallet == null) {
+          _selectedWallet = wallets.first;
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Select Wallet / Account', style: _formLabel),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<Wallet>(
+              value: wallets.firstWhere((w) => w.id == _selectedWallet?.id, orElse: () => wallets.first),
+              items: wallets.map((wallet) {
+                // Formatting wallet balance in its currency
+                final displayBalance = currencyProvider.currency == 'VND' 
+                    ? CurrencyProvider.formatVND(currencyProvider.convert(wallet.balance).toInt())
+                    : currencyProvider.convert(wallet.balance).toStringAsFixed(2);
+                return DropdownMenuItem<Wallet>(
+                  value: wallet,
+                  child: Row(
+                    children: [
+                      Icon(
+                        wallet.type == 'Bank' ? Icons.account_balance : Icons.account_balance_wallet,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text('${wallet.name} (${currencyProvider.currencySymbol}$displayBalance)'),
+                    ],
+                  ),
+                );
+              }).toList(),
+              onChanged: (wallet) {
+                setState(() {
+                  _selectedWallet = wallet;
+                });
+              },
+              decoration: _commonInputDecoration(labelText: 'Wallet / Account'),
+              style: _dropdownItemText,
+              dropdownColor: theme.cardColor,
+            ),
+          ],
+        );
+      },
     );
   }
 

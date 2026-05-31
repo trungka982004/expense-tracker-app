@@ -10,6 +10,7 @@ import 'package:expense_tracker_aapp/screens/transactions_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:expense_tracker_aapp/utils/currency_provider.dart';
 import 'package:expense_tracker_aapp/models/category.dart';
+import 'package:expense_tracker_aapp/models/wallet.dart';
 import 'package:expense_tracker_aapp/utils/image_utils.dart';
 import 'package:expense_tracker_aapp/widgets/custom_app_bar.dart';
 import 'package:expense_tracker_aapp/screens/add_transaction_screen.dart';
@@ -104,6 +105,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       constraints: BoxConstraints(maxWidth: 600),
                       padding: const EdgeInsets.all(_horizontalPadding),
                       child: _buildSummaryCard(transactions),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: Container(
+                      constraints: BoxConstraints(maxWidth: 600),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: _horizontalPadding,
+                        vertical: _verticalSpacing,
+                      ),
+                      child: _buildWalletsSection(context),
                     ),
                   ),
                 ),
@@ -793,7 +806,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
       subtitle: Text(
-        transaction.category,
+        transaction.walletName != null 
+            ? '${transaction.category} • ${transaction.walletName}' 
+            : transaction.category,
         style: GoogleFonts.poppins(
           fontSize: 14,
           color: isDarkMode ? Colors.grey[300] : Colors.grey[800],
@@ -809,6 +824,268 @@ class _DashboardScreenState extends State<DashboardScreen> {
               : (isDarkMode ? Colors.red[300] : Colors.red[700]),
         ),
       ),
+    );
+  }
+
+  Widget _buildWalletsSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+    return StreamBuilder<List<Wallet>>(
+      stream: _firebaseService.getWallets(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox.shrink();
+        }
+        final wallets = snapshot.data ?? [];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'My Accounts & Wallets',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).textTheme.titleLarge?.color,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline),
+                  onPressed: () => _showAddWalletDialog(context),
+                  color: theme.colorScheme.primary,
+                  tooltip: 'Add Wallet',
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (wallets.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: theme.brightness == Brightness.dark
+                      ? theme.cardColor.withOpacity(0.4)
+                      : Colors.white.withOpacity(0.6),
+                  border: Border.all(color: Colors.white.withOpacity(0.2)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Bạn chưa có tài khoản hoặc ví nào.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: theme.textTheme.bodyMedium?.color,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        try {
+                          await _firebaseService.initializeDefaultWallets();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Khởi tạo ví mặc định thành công!'),
+                                backgroundColor: Colors.green,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Khởi tạo thất bại: $e'),
+                                backgroundColor: Colors.red,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.flash_on, size: 16),
+                      label: Text(
+                        'Khởi tạo ví mặc định',
+                        style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              SizedBox(
+                height: 95,
+                child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: wallets.length,
+                itemBuilder: (context, idx) {
+                  final wallet = wallets[idx];
+                  final displayBalance = currencyProvider.currency == 'VND' 
+                      ? CurrencyProvider.formatVND(currencyProvider.convert(wallet.balance).toInt())
+                      : currencyProvider.convert(wallet.balance).toStringAsFixed(2);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 12.0),
+                    child: Container(
+                      width: 170,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: theme.brightness == Brightness.dark
+                              ? [theme.cardColor.withOpacity(0.55), theme.cardColor.withOpacity(0.35)]
+                              : [Colors.white.withOpacity(0.9), Colors.white.withOpacity(0.7)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        border: Border.all(color: Colors.white.withOpacity(0.2)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 6,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                wallet.type == 'Bank' ? Icons.account_balance : Icons.account_balance_wallet,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  wallet.name,
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                    color: theme.textTheme.titleMedium?.color,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${currencyProvider.currencySymbol}$displayBalance',
+                            style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showAddWalletDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    String selectedType = 'Cash';
+    final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Text('Add New Wallet', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    decoration: InputDecoration(
+                      labelText: 'Wallet Name',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      hintText: 'e.g. Momo, Visa, Cash',
+                    ),
+                    style: GoogleFonts.poppins(),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: selectedType,
+                    items: ['Cash', 'Bank', 'Credit Card', 'Other'].map((type) {
+                      return DropdownMenuItem<String>(
+                        value: type,
+                        child: Text(type, style: GoogleFonts.poppins()),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDialogState(() {
+                          selectedType = val;
+                        });
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: 'Wallet Type',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    nameController.dispose();
+                    Navigator.pop(context);
+                  },
+                  child: Text('Cancel', style: GoogleFonts.poppins()),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (nameController.text.trim().isEmpty) return;
+                    
+                    final newWallet = Wallet(
+                      id: _firebaseService.generateWalletId(),
+                      userId: FirebaseAuth.instance.currentUser?.uid ?? '',
+                      name: nameController.text.trim(),
+                      type: selectedType,
+                      balance: 0.0,
+                      currency: currencyProvider.currency,
+                      createdAt: DateTime.now(),
+                    );
+                    
+                    await _firebaseService.addWallet(newWallet);
+                    nameController.dispose();
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: Text('Add', style: GoogleFonts.poppins()),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

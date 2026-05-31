@@ -28,11 +28,11 @@ class DataProvider extends ChangeNotifier {
   
   List<ExpenseTransaction> getTransactionsForMonth(DateTime month) {
     final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0);
+    final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59, 999);
     
     return _transactions.where((tx) =>
-        tx.date.isAfter(startOfMonth.subtract(const Duration(days: 1))) &&
-        tx.date.isBefore(endOfMonth.add(const Duration(days: 1)))
+        !tx.date.isBefore(startOfMonth) &&
+        !tx.date.isAfter(endOfMonth)
     ).toList();
   }
   

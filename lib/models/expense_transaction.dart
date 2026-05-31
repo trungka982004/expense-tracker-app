@@ -8,6 +8,8 @@ class ExpenseTransaction {
   final DateTime date;
   final String type; // 'Expense' or 'Income'
   final String category;
+  final String? walletId;
+  final String? walletName;
 
   ExpenseTransaction({
     required this.id,
@@ -17,6 +19,8 @@ class ExpenseTransaction {
     required this.date,
     required this.type,
     required this.category,
+    this.walletId,
+    this.walletName,
   });
 
   Map<String, dynamic> toMap() {
@@ -28,6 +32,8 @@ class ExpenseTransaction {
       'date': Timestamp.fromDate(date),
       'type': type,
       'category': category,
+      'walletId': walletId,
+      'walletName': walletName,
     };
   }
 
@@ -56,6 +62,8 @@ class ExpenseTransaction {
       date: parsedDate,
       type: map['type']?.toString() ?? 'Expense',
       category: map['category']?.toString() ?? 'Other',
+      walletId: map['walletId']?.toString(),
+      walletName: map['walletName']?.toString(),
     );
   }
 } 

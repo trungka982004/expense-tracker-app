@@ -723,7 +723,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     DateTime startOfYear = DateTime(now.year, 1, 1);
     
     DateTime selectedMonthStart = DateTime(selectedDate.year, selectedDate.month, 1);
-    DateTime selectedMonthEnd = DateTime(selectedDate.year, selectedDate.month + 1, 0);
+    DateTime selectedMonthEnd = DateTime(selectedDate.year, selectedDate.month + 1, 0, 23, 59, 59, 999);
 
     switch (periodFilter) {
       case 'Today':
@@ -881,7 +881,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   ),
                 ),
                 Text(
-                  transaction.category,
+                  transaction.walletName != null 
+                      ? '${transaction.category} • ${transaction.walletName}' 
+                      : transaction.category,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),

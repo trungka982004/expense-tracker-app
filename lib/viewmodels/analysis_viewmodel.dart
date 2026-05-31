@@ -105,9 +105,9 @@ class AnalysisViewModel extends ChangeNotifier {
   void _analyzeSpending() {
     final now = _selectedDate;
     final firstDayCurrentMonth = DateTime(now.year, now.month, 1);
-    final lastDayCurrentMonth = DateTime(now.year, now.month + 1, 0);
+    final lastDayCurrentMonth = DateTime(now.year, now.month + 1, 0, 23, 59, 59, 999);
     final firstDayLastMonth = DateTime(now.year, now.month - 1, 1);
-    final lastDayLastMonth = DateTime(now.year, now.month, 0);
+    final lastDayLastMonth = DateTime(now.year, now.month, 0, 23, 59, 59, 999);
 
     // Filter transactions for current and last month
     final currentMonthTxs = _allTransactions.where((tx) =>
