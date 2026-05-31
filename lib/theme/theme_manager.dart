@@ -97,7 +97,7 @@ class ThemeManager with ChangeNotifier {
     iconTheme: IconThemeData(
       color: Colors.blue[200],
     ),
-    bottomAppBarTheme: BottomAppBarTheme(
+    bottomAppBarTheme: BottomAppBarThemeData(
       color: Colors.blueGrey[900],
     ),
     dialogBackgroundColor: Colors.blueGrey[900],

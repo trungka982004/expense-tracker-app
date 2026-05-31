@@ -5,6 +5,7 @@ import 'dart:convert';
 import '../models/expense_transaction.dart';
 import '../models/app_user.dart';
 import '../models/category.dart';
+import '../models/wallet.dart';
 import '../utils/image_utils.dart';
 
 class FirebaseService {
@@ -45,6 +46,9 @@ class FirebaseService {
         // Create default categories for the new user
         await _createDefaultCategories(userCredential.user!.uid);
         
+        // Create default wallets for the new user
+        await _createDefaultWallets(userCredential.user!.uid);
+        
         print('User data stored in Firestore for UID: ${userCredential.user?.uid}');
       }
       return userCredential;
@@ -72,7 +76,7 @@ class FirebaseService {
     for (var category in defaultCategories) {
       final categoryName = category['name']!;
       Category newCategory = Category(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        id: _firestore.collection('categories').doc().id,
         userId: userId,
         name: categoryName,
         type: category['type']!,
@@ -314,9 +318,17 @@ class FirebaseService {
       date: transaction.date,
       type: transaction.type,
       category: transaction.category,
+      walletId: transaction.walletId,
+      walletName: transaction.walletName,
     );
 
     await _firestore.collection('transactions').doc(userTransaction.id).set(userTransaction.toMap());
+    
+    // Adjust wallet balance if a wallet is associated
+    if (userTransaction.walletId != null && userTransaction.walletId!.isNotEmpty) {
+      await _adjustWalletBalance(userTransaction.walletId!, userTransaction.amount, userTransaction.type);
+    }
+    
     _clearCache(); // Clear cache after update
   }
 
@@ -348,11 +360,30 @@ class FirebaseService {
   }
 
   Future<void> deleteTransaction(String transactionId) async {
+    // Get the transaction details to reverse the wallet balance before deleting
+    final docSnapshot = await _firestore.collection('transactions').doc(transactionId).get();
+    if (docSnapshot.exists) {
+      final transaction = ExpenseTransaction.fromMap(docSnapshot.data()!);
+      if (transaction.walletId != null && transaction.walletId!.isNotEmpty) {
+        await _reverseWalletBalance(transaction.walletId!, transaction.amount, transaction.type);
+      }
+    }
+    
     await _firestore.collection('transactions').doc(transactionId).delete();
     _clearCache(); // Clear cache after update
   }
 
   Future<void> deleteTransactions(List<String> transactionIds) async {
+    for (final id in transactionIds) {
+      final docSnapshot = await _firestore.collection('transactions').doc(id).get();
+      if (docSnapshot.exists) {
+        final transaction = ExpenseTransaction.fromMap(docSnapshot.data()!);
+        if (transaction.walletId != null && transaction.walletId!.isNotEmpty) {
+          await _reverseWalletBalance(transaction.walletId!, transaction.amount, transaction.type);
+        }
+      }
+    }
+    
     final batch = _firestore.batch();
     for (final id in transactionIds) {
       batch.delete(_firestore.collection('transactions').doc(id));
@@ -362,8 +393,130 @@ class FirebaseService {
   }
 
   Future<void> updateTransaction(ExpenseTransaction transaction) async {
+    // Reverse previous transaction balance changes
+    final docSnapshot = await _firestore.collection('transactions').doc(transaction.id).get();
+    if (docSnapshot.exists) {
+      final oldTransaction = ExpenseTransaction.fromMap(docSnapshot.data()!);
+      if (oldTransaction.walletId != null && oldTransaction.walletId!.isNotEmpty) {
+        await _reverseWalletBalance(oldTransaction.walletId!, oldTransaction.amount, oldTransaction.type);
+      }
+    }
+    
+    // Update the transaction
     await _firestore.collection('transactions').doc(transaction.id).update(transaction.toMap());
+    
+    // Apply new transaction balance changes
+    if (transaction.walletId != null && transaction.walletId!.isNotEmpty) {
+      await _adjustWalletBalance(transaction.walletId!, transaction.amount, transaction.type);
+    }
+    
     _clearCache(); // Clear cache after update
+  }
+
+  // Wallets Functionality
+  String generateWalletId() {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) throw Exception('User not authenticated');
+    return _firestore.collection('users').doc(userId).collection('wallets').doc().id;
+  }
+
+  Future<void> initializeDefaultWallets() async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isNotEmpty) {
+      await _createDefaultWallets(userId);
+    }
+  }
+
+  Future<void> _createDefaultWallets(String userId) async {
+    final defaultWallets = [
+      {'name': 'Cash', 'type': 'Cash', 'balance': 0.0},
+      {'name': 'Bank Account', 'type': 'Bank', 'balance': 0.0},
+    ];
+
+    for (var wallet in defaultWallets) {
+      Wallet newWallet = Wallet(
+        id: _firestore.collection('users').doc(userId).collection('wallets').doc().id,
+        userId: userId,
+        name: wallet['name'] as String,
+        type: wallet['type'] as String,
+        balance: wallet['balance'] as double,
+        currency: 'USD',
+        createdAt: DateTime.now(),
+      );
+      await _firestore.collection('users').doc(userId).collection('wallets').doc(newWallet.id).set(newWallet.toMap());
+    }
+  }
+
+  Stream<List<Wallet>> getWallets() {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) throw Exception('User not authenticated');
+
+    return _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('wallets')
+        .orderBy('createdAt')
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs.map((doc) => Wallet.fromMap(doc.data())).toList();
+    });
+  }
+
+  Future<void> addWallet(Wallet wallet) async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) throw Exception('User not authenticated');
+
+    Wallet userWallet = Wallet(
+      id: wallet.id,
+      userId: userId,
+      name: wallet.name,
+      type: wallet.type,
+      balance: wallet.balance,
+      currency: wallet.currency,
+      createdAt: wallet.createdAt,
+    );
+
+    await _firestore.collection('users').doc(userId).collection('wallets').doc(userWallet.id).set(userWallet.toMap());
+  }
+
+  Future<void> updateWallet(Wallet wallet) async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) throw Exception('User not authenticated');
+    await _firestore.collection('users').doc(userId).collection('wallets').doc(wallet.id).update(wallet.toMap());
+  }
+
+  Future<void> deleteWallet(String walletId) async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) throw Exception('User not authenticated');
+    await _firestore.collection('users').doc(userId).collection('wallets').doc(walletId).delete();
+  }
+
+  Future<void> _adjustWalletBalance(String walletId, double amount, String type) async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) return;
+    final docRef = _firestore.collection('users').doc(userId).collection('wallets').doc(walletId);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(docRef);
+      if (snapshot.exists) {
+        final currentBalance = (snapshot.data()?['balance'] as num?)?.toDouble() ?? 0.0;
+        final newBalance = currentBalance + (type == 'Income' ? amount : -amount);
+        transaction.update(docRef, {'balance': newBalance});
+      }
+    });
+  }
+
+  Future<void> _reverseWalletBalance(String walletId, double amount, String type) async {
+    String userId = _auth.currentUser?.uid ?? '';
+    if (userId.isEmpty) return;
+    final docRef = _firestore.collection('users').doc(userId).collection('wallets').doc(walletId);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(docRef);
+      if (snapshot.exists) {
+        final currentBalance = (snapshot.data()?['balance'] as num?)?.toDouble() ?? 0.0;
+        final newBalance = currentBalance - (type == 'Income' ? amount : -amount);
+        transaction.update(docRef, {'balance': newBalance});
+      }
+    });
   }
 
   // Get transactions for a specific month
@@ -372,7 +525,7 @@ class FirebaseService {
     if (userId.isEmpty) throw Exception('User not authenticated');
 
     final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0);
+    final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59, 999);
 
     return _firestore
         .collection('transactions')

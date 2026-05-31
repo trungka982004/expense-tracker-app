@@ -87,7 +87,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   ),
                   ElevatedButton(
                     onPressed: () async {
-                      String valueStr = _limitController.text.replaceAll('.', '');
+                      String valueStr = _limitController.text;
+                      if (currencyProvider.currency == 'VND') {
+                        valueStr = valueStr.replaceAll('.', '');
+                      }
                       double? value = double.tryParse(valueStr);
                       if (value == null || value <= 0) {
                         // If empty, use default
@@ -221,7 +224,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                               final spent = transactions
                                   .where((tx) =>
                                       tx.category == cat.name &&
-                                      tx.type == 'Expense' &&
+                                      tx.type == cat.type &&
                                       tx.date.year == now.year &&
                                       tx.date.month == now.month)
                                   .fold(0.0, (sum, tx) => sum + tx.amount);
@@ -265,21 +268,22 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                     padding: const EdgeInsets.all(16.0),
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(16),
+                                        borderRadius: BorderRadius.circular(20),
                                         gradient: LinearGradient(
                                           colors: theme.brightness == Brightness.dark
-                                              ? [theme.colorScheme.primary.withOpacity(0.85), theme.colorScheme.surface.withOpacity(0.9)]
-                                              : [theme.colorScheme.primary, theme.colorScheme.primary.withOpacity(0.5)],
+                                              ? [theme.colorScheme.primary, theme.colorScheme.primary.withOpacity(0.7)]
+                                              : [theme.colorScheme.primary, theme.colorScheme.primary.withOpacity(0.85)],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: theme.colorScheme.primary.withOpacity(0.15),
-                                            blurRadius: 8,
-                                            offset: Offset(0, 4),
+                                            color: theme.colorScheme.primary.withOpacity(0.25),
+                                            blurRadius: 15,
+                                            offset: Offset(0, 8),
                                           ),
                                         ],
+                                        border: Border.all(color: Colors.white.withOpacity(0.15)),
                                       ),
                                       child: Padding(
                                         padding: const EdgeInsets.all(20.0),
@@ -288,20 +292,23 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                           children: [
                                             Column(
                                               children: [
-                                                Text('Total Limit', style: GoogleFonts.poppins(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
-                                                Text('${currencyProvider.currencySymbol}${currencyProvider.convert(totalLimit).toStringAsFixed(0)}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimary)),
+                                                Text('Total Limit', style: GoogleFonts.poppins(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500)),
+                                                const SizedBox(height: 4),
+                                                Text('${currencyProvider.currencySymbol}${currencyProvider.convert(totalLimit).toStringAsFixed(0)}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
                                               ],
                                             ),
                                             Column(
                                               children: [
-                                                Text('Total Spent', style: GoogleFonts.poppins(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
-                                                Text('${currencyProvider.currencySymbol}${currencyProvider.convert(totalSpent).toStringAsFixed(0)}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimary)),
+                                                Text('Total Spent', style: GoogleFonts.poppins(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500)),
+                                                const SizedBox(height: 4),
+                                                Text('${currencyProvider.currencySymbol}${currencyProvider.convert(totalSpent).toStringAsFixed(0)}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
                                               ],
                                             ),
                                             Column(
                                               children: [
-                                                Text('Total %', style: GoogleFonts.poppins(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
-                                                Text('${percent.toStringAsFixed(0)}%', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimary)),
+                                                Text('Total %', style: GoogleFonts.poppins(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500)),
+                                                const SizedBox(height: 4),
+                                                Text('${percent.toStringAsFixed(0)}%', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
                                               ],
                                             ),
                                           ],
@@ -316,30 +323,26 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                       runSpacing: 8,
                                       alignment: WrapAlignment.spaceBetween,
                                       children: [
-                                        Flexible(
-                                          child: ElevatedButton.icon(
-                                            onPressed: _showAddBudgetSheet,
-                                            icon: Icon(Icons.add),
-                                            label: Text('Add New Budget'),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: theme.colorScheme.primary,
-                                              foregroundColor: theme.colorScheme.onPrimary,
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                            ),
+                                        ElevatedButton.icon(
+                                          onPressed: _showAddBudgetSheet,
+                                          icon: Icon(Icons.add),
+                                          label: Text('Add New Budget'),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: theme.colorScheme.primary,
+                                            foregroundColor: theme.colorScheme.onPrimary,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                         ),
-                                        Flexible(
-                                          child: OutlinedButton.icon(
-                                            onPressed: _resetBudgets,
-                                            icon: Icon(Icons.refresh),
-                                            label: Text('Reset Budgets'),
-                                            style: OutlinedButton.styleFrom(
-                                              foregroundColor: theme.colorScheme.primary,
-                                              side: BorderSide(color: theme.colorScheme.primary),
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                            ),
+                                        OutlinedButton.icon(
+                                          onPressed: _resetBudgets,
+                                          icon: Icon(Icons.refresh),
+                                          label: Text('Reset Budgets'),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: theme.colorScheme.primary,
+                                            side: BorderSide(color: theme.colorScheme.primary),
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                         ),
                                       ],
@@ -385,180 +388,217 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                               tx.date.year == now.year &&
                                               tx.date.month == now.month)
                                           .toList();
-                                      return Stack(
-                                        children: [
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(14),
-                                            child: BackdropFilter(
-                                              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  gradient: LinearGradient(
-                                                    colors: theme.brightness == Brightness.dark
-                                                        ? [Color(0x66101A30), Colors.blue[900]!.withOpacity(0.7), Colors.blue[700]!.withOpacity(0.7)]
-                                                        : [Colors.blue[100]!.withOpacity(0.7), Colors.blue[300]!.withOpacity(0.7), Colors.white.withOpacity(0.7)],
-                                                    begin: Alignment.topLeft,
-                                                    end: Alignment.bottomRight,
-                                                  ),
-                                                  borderRadius: BorderRadius.circular(14),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: Colors.black.withOpacity(0.07),
-                                                      blurRadius: 12,
-                                                      offset: Offset(0, 4),
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                                        child: Stack(
+                                          children: [
+                                            ClipRRect(
+                                              borderRadius: BorderRadius.circular(16),
+                                              child: BackdropFilter(
+                                                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius: BorderRadius.circular(16),
+                                                    gradient: LinearGradient(
+                                                      colors: theme.brightness == Brightness.dark
+                                                          ? [theme.cardColor.withOpacity(0.85), theme.cardColor.withOpacity(0.65)]
+                                                          : [Colors.white.withOpacity(0.95), Colors.white.withOpacity(0.8)],
+                                                      begin: Alignment.topLeft,
+                                                      end: Alignment.bottomRight,
                                                     ),
-                                                  ],
+                                                    border: Border.all(
+                                                      color: theme.brightness == Brightness.dark
+                                                          ? Colors.white.withOpacity(0.08)
+                                                          : Colors.black.withOpacity(0.05),
+                                                    ),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black.withOpacity(0.04),
+                                                        blurRadius: 10,
+                                                        offset: Offset(0, 4),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  height: null,
+                                                  width: double.infinity,
                                                 ),
-                                                height: null,
-                                                width: double.infinity,
                                               ),
                                             ),
-                                          ),
-                                          Material(
-                                            color: Colors.transparent,
-                                            child: InkWell(
-                                              borderRadius: BorderRadius.circular(14),
-                                              onTap: () {
-                                                setState(() {
-                                                  _expandedBudgets[cat.id] = !isExpanded;
-                                                });
-                                              },
-                                              child: Padding(
-                                                padding: const EdgeInsets.all(16.0),
-                                                child: Column(
-                                                  children: [
-                                                    Row(
-                                                      children: [
-                                                        Icon(Icons.category, color: theme.brightness == Brightness.dark ? theme.colorScheme.primary : Colors.blue[800]),
-                                                        const SizedBox(width: 12),
-                                                        Expanded(
-                                                          child: Text(
-                                                            cat.name,
-                                                            style: GoogleFonts.poppins(
-                                                              fontWeight: FontWeight.w600,
-                                                              fontSize: 16,
-                                                              color: theme.brightness == Brightness.dark ? theme.textTheme.titleLarge?.color : Colors.black87,
+                                            // Left border strip indicating status color
+                                            Positioned(
+                                              left: 0,
+                                              top: 0,
+                                              bottom: 0,
+                                              child: Container(
+                                                width: 5,
+                                                decoration: BoxDecoration(
+                                                  color: barColor,
+                                                  borderRadius: const BorderRadius.only(
+                                                    topLeft: Radius.circular(16),
+                                                    bottomLeft: Radius.circular(16),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            Material(
+                                              color: Colors.transparent,
+                                              child: InkWell(
+                                                borderRadius: BorderRadius.circular(16),
+                                                onTap: () {
+                                                  setState(() {
+                                                    _expandedBudgets[cat.id] = !isExpanded;
+                                                  });
+                                                },
+                                                child: Padding(
+                                                  padding: const EdgeInsets.fromLTRB(21.0, 16.0, 16.0, 16.0),
+                                                  child: Column(
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          Icon(
+                                                            Category.getIconForCategory(cat.name),
+                                                            color: barColor,
+                                                            size: 22,
+                                                          ),
+                                                          const SizedBox(width: 12),
+                                                          Expanded(
+                                                            child: Row(
+                                                              children: [
+                                                                Flexible(
+                                                                  child: Text(
+                                                                    cat.name,
+                                                                    style: GoogleFonts.poppins(
+                                                                      fontWeight: FontWeight.w600,
+                                                                      fontSize: 16,
+                                                                      color: theme.brightness == Brightness.dark ? theme.textTheme.titleLarge?.color : Colors.black87,
+                                                                    ),
+                                                                    overflow: TextOverflow.ellipsis,
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(width: 8),
+                                                                _buildStatusBadge(percentSpent.toDouble(), cat.type, theme),
+                                                              ],
                                                             ),
                                                           ),
-                                                        ),
-                                                        IconButton(
-                                                          icon: Icon(Icons.edit, color: theme.brightness == Brightness.dark ? Colors.blue[300] : Colors.blue[800]),
-                                                          onPressed: () => _showEditLimitSheet(cat),
-                                                        ),
-                                                        AnimatedRotation(
-                                                          turns: isExpanded ? 0.5 : 0.0,
-                                                          duration: Duration(milliseconds: 200),
-                                                          child: Icon(Icons.keyboard_arrow_down, color: barColor),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    const SizedBox(height: 8),
-                                                    Row(
-                                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                      children: [
-                                                        Builder(
-                                                          builder: (context) {
-                                                            final convertedLimit = currencyProvider.convert(limit);
-                                                            print('DEBUG: Displaying limit for ${cat.name} - original: $limit, converted: $convertedLimit, currency: ${currencyProvider.currency}');
-                                                            return Text(
-                                                              '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${convertedLimit.toStringAsFixed(0)}',
-                                                              style: GoogleFonts.poppins(
-                                                                fontSize: 14,
-                                                                color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
-                                                              ),
-                                                            );
-                                                          },
-                                                        ),
-                                                        Text(
-                                                          '${percentSpent.toStringAsFixed(0)}%',
-                                                          style: GoogleFonts.poppins(
-                                                            fontWeight: FontWeight.w500,
-                                                            color: cat.type == 'Income' ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700]) : barColor,
+                                                          IconButton(
+                                                            icon: Icon(Icons.edit, color: theme.brightness == Brightness.dark ? Colors.blue[300] : Colors.blue[800]),
+                                                            onPressed: () => _showEditLimitSheet(cat),
                                                           ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    const SizedBox(height: 8),
-                                                    LinearProgressIndicator(
-                                                      value: limit > 0 ? (spent / limit).clamp(0, 1) : 0,
-                                                      minHeight: 8,
-                                                      backgroundColor: theme.colorScheme.background.withOpacity(0.15),
-                                                      valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                                                    ),
-                                                    if (percentSpent >= 80)
-                                                      Padding(
-                                                        padding: const EdgeInsets.only(top: 8.0),
-                                                        child: Row(
-                                                          children: [
-                                                            Icon(Icons.warning, color: barColor, size: 18),
-                                                            const SizedBox(width: 6),
-                                                            Expanded(
-                                                              child: Text(
-                                                                'You have spent ${percentSpent.toStringAsFixed(0)}% of your ${cat.name} budget this month!',
+                                                          AnimatedRotation(
+                                                            turns: isExpanded ? 0.5 : 0.0,
+                                                            duration: Duration(milliseconds: 200),
+                                                            child: Icon(Icons.keyboard_arrow_down, color: barColor),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(height: 8),
+                                                      Row(
+                                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                        children: [
+                                                          Builder(
+                                                            builder: (context) {
+                                                              final convertedLimit = currencyProvider.convert(limit);
+                                                              print('DEBUG: Displaying limit for ${cat.name} - original: $limit, converted: $convertedLimit, currency: ${currencyProvider.currency}');
+                                                              return Text(
+                                                                '${currencyProvider.currencySymbol}${currencyProvider.convert(spent).toStringAsFixed(0)} / ${currencyProvider.currencySymbol}${convertedLimit.toStringAsFixed(0)}',
                                                                 style: GoogleFonts.poppins(
-                                                                  color: barColor,
-                                                                  fontSize: 13,
-                                                                  fontWeight: FontWeight.w500,
+                                                                  fontSize: 14,
+                                                                  color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
+                                                                ),
+                                                              );
+                                                            },
+                                                          ),
+                                                          Text(
+                                                            '${percentSpent.toStringAsFixed(0)}%',
+                                                            style: GoogleFonts.poppins(
+                                                              fontWeight: FontWeight.w500,
+                                                              color: cat.type == 'Income' ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700]) : barColor,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(height: 8),
+                                                      LinearProgressIndicator(
+                                                        value: limit > 0 ? (spent / limit).clamp(0, 1) : 0,
+                                                        minHeight: 8,
+                                                        backgroundColor: theme.colorScheme.background.withOpacity(0.15),
+                                                        valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                                                      ),
+                                                      if (percentSpent >= 80)
+                                                        Padding(
+                                                          padding: const EdgeInsets.only(top: 8.0),
+                                                          child: Row(
+                                                            children: [
+                                                              Icon(Icons.warning, color: barColor, size: 18),
+                                                              const SizedBox(width: 6),
+                                                              Expanded(
+                                                                child: Text(
+                                                                  'You have spent ${percentSpent.toStringAsFixed(0)}% of your ${cat.name} budget this month!',
+                                                                  style: GoogleFonts.poppins(
+                                                                    color: barColor,
+                                                                    fontSize: 13,
+                                                                    fontWeight: FontWeight.w500,
+                                                                  ),
                                                                 ),
                                                               ),
-                                                            ),
-                                                          ],
+                                                            ],
+                                                          ),
                                                         ),
-                                                      ),
-                                                    // Dropdown for transactions
-                                                    if (isExpanded)
-                                                      Padding(
-                                                        padding: const EdgeInsets.only(top: 8.0),
-                                                        child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                                          children: [
-                                                            Text('Transactions:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14, color: theme.textTheme.titleLarge?.color)),
-                                                            if (txsForBudget.isEmpty)
-                                                              Padding(
-                                                                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                                                child: Text('No transactions for this category this month.', style: GoogleFonts.poppins(fontSize: 13, color: theme.textTheme.bodyMedium?.color)),
-                                                              ),
-                                                            ...txsForBudget.map((tx) => ListTile(
-                                                                  dense: true,
-                                                                  contentPadding: EdgeInsets.zero,
-                                                                  leading: Icon(
-                                                                    cat.type == 'Income' ? Icons.arrow_downward : Icons.arrow_upward,
-                                                                    color: cat.type == 'Income'
-                                                                        ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
-                                                                        : (theme.brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
-                                                                    size: 20,
-                                                                  ),
-                                                                  title: Text(
-                                                                    tx.description,
-                                                                    style: GoogleFonts.poppins(
-                                                                      fontSize: 14,
-                                                                      color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
-                                                                    ),
-                                                                  ),
-                                                                  subtitle: Text(
-                                                                    '${tx.date.day}/${tx.date.month}/${tx.date.year}',
-                                                                    style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500]),
-                                                                  ),
-                                                                  trailing: Text(
-                                                                    '${cat.type == 'Income' ? '+' : '-'}${currencyProvider.currencySymbol}${currencyProvider.convert(tx.amount).toStringAsFixed(0)}',
-                                                                    style: GoogleFonts.poppins(
+                                                      // Dropdown for transactions
+                                                      if (isExpanded)
+                                                        Padding(
+                                                          padding: const EdgeInsets.only(top: 8.0),
+                                                          child: Column(
+                                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                                            children: [
+                                                              Text('Transactions:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14, color: theme.textTheme.titleLarge?.color)),
+                                                              if (txsForBudget.isEmpty)
+                                                                Padding(
+                                                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                                                  child: Text('No transactions for this category this month.', style: GoogleFonts.poppins(fontSize: 13, color: theme.textTheme.bodyMedium?.color)),
+                                                                ),
+                                                              ...txsForBudget.map((tx) => ListTile(
+                                                                    dense: true,
+                                                                    contentPadding: EdgeInsets.zero,
+                                                                    leading: Icon(
+                                                                      cat.type == 'Income' ? Icons.arrow_downward : Icons.arrow_upward,
                                                                       color: cat.type == 'Income'
                                                                           ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
                                                                           : (theme.brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
-                                                                      fontWeight: FontWeight.w600,
-                                                                      fontSize: 14,
+                                                                      size: 20,
                                                                     ),
-                                                                  ),
-                                                                )),
-                                                          ],
+                                                                    title: Text(
+                                                                      tx.description,
+                                                                      style: GoogleFonts.poppins(
+                                                                        fontSize: 14,
+                                                                        color: theme.brightness == Brightness.dark ? theme.textTheme.bodyLarge?.color : Colors.black87,
+                                                                      ),
+                                                                    ),
+                                                                    subtitle: Text(
+                                                                      '${tx.date.day}/${tx.date.month}/${tx.date.year}',
+                                                                      style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[500]),
+                                                                    ),
+                                                                    trailing: Text(
+                                                                      '${cat.type == 'Income' ? '+' : '-'}${currencyProvider.currencySymbol}${currencyProvider.convert(tx.amount).toStringAsFixed(0)}',
+                                                                      style: GoogleFonts.poppins(
+                                                                        color: cat.type == 'Income'
+                                                                            ? (theme.brightness == Brightness.dark ? Colors.green[400] : Colors.green[700])
+                                                                            : (theme.brightness == Brightness.dark ? Colors.red[400] : Colors.red[700]),
+                                                                        fontWeight: FontWeight.w600,
+                                                                        fontSize: 14,
+                                                                      ),
+                                                                    ),
+                                                                  )),
+                                                            ],
+                                                          ),
                                                         ),
-                                                      ),
-                                                  ],
+                                                    ],
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       );
                                     },
                                   ),
@@ -712,6 +752,48 @@ class _BudgetScreenState extends State<BudgetScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildStatusBadge(double percentSpent, String type, ThemeData theme) {
+    String label;
+    Color badgeColor;
+    Color textColor;
+
+    if (type == 'Income') {
+      label = 'Income';
+      badgeColor = Colors.green.withOpacity(0.15);
+      textColor = Colors.green[700]!;
+    } else {
+      if (percentSpent < 80) {
+        label = 'Safe';
+        badgeColor = Colors.blue.withOpacity(0.15);
+        textColor = Colors.blue[700]!;
+      } else if (percentSpent < 100) {
+        label = 'Warning';
+        badgeColor = Colors.orange.withOpacity(0.15);
+        textColor = Colors.orange[700]!;
+      } else {
+        label = 'Overspent';
+        badgeColor = Colors.red.withOpacity(0.15);
+        textColor = Colors.red[700]!;
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: badgeColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: textColor,
+        ),
+      ),
     );
   }
 }
