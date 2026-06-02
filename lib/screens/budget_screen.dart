@@ -40,97 +40,105 @@ class _BudgetScreenState extends State<BudgetScreen> {
     _limitController.text = '';
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
         return Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Edit Limit for ${category.name}', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _limitController,
-                keyboardType: TextInputType.number,
-                onChanged: (value) {
-                  if (currencyProvider.currency == 'VND') {
-                    String raw = value.replaceAll('.', '');
-                    if (raw.isEmpty) {
-                      _limitController.text = '';
-                      _limitController.selection = TextSelection.collapsed(offset: 0);
-                      return;
-                    }
-                    final formatted = CurrencyProvider.formatVND(int.parse(raw));
-                    _limitController.value = TextEditingValue(
-                      text: formatted,
-                      selection: TextSelection.collapsed(offset: formatted.length),
-                    );
-                  }
-                },
-                decoration: InputDecoration(
-                  labelText: 'New Limit',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  suffixText: currencyProvider.currencySymbol,
-                  hintText: defaultHint,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text('Cancel', style: GoogleFonts.poppins()),
-                  ),
-                  ElevatedButton(
-                    onPressed: () async {
-                      String valueStr = _limitController.text;
-                      if (currencyProvider.currency == 'VND') {
-                        valueStr = valueStr.replaceAll('.', '');
+          padding: EdgeInsets.only(
+            top: 24.0,
+            left: 24.0,
+            right: 24.0,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24.0,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Edit Limit for ${category.name}', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _limitController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) {
+                    if (currencyProvider.currency == 'VND') {
+                      String raw = value.replaceAll('.', '');
+                      if (raw.isEmpty) {
+                        _limitController.text = '';
+                        _limitController.selection = TextSelection.collapsed(offset: 0);
+                        return;
                       }
-                      double? value = double.tryParse(valueStr);
-                      if (value == null || value <= 0) {
-                        // If empty, use default
-                        if (_limitController.text.isEmpty) {
-                          value = currencyProvider.currency == 'VND' ? 1000 : 1;
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Please enter a valid positive number.')),
-                          );
-                          return;
-                        }
-                      }
-                      final limitInBase = currencyProvider.convertToBase(value);
-                      final updated = Category(
-                        id: category.id,
-                        userId: category.userId,
-                        name: category.name,
-                        type: category.type,
-                        createdAt: category.createdAt,
-                        limit: limitInBase,
-                        icon: category.icon,
+                      final formatted = CurrencyProvider.formatVND(int.parse(raw));
+                      _limitController.value = TextEditingValue(
+                        text: formatted,
+                        selection: TextSelection.collapsed(offset: formatted.length),
                       );
-                      await _firebaseService.updateCategory(updated);
-                      if (mounted) {
-                        Navigator.pop(context);
-                        // Force refresh cache to ensure immediate UI update
-                        _firebaseService.forceRefreshCache();
-                        // Increment refresh key to force StreamBuilder rebuild
-                        setState(() {
-                          _refreshKey++;
-                        });
-                        // Show success message and force UI refresh
-                        MessageUtils.showSuccessMessage(context, 'Budget updated successfully!');
-                      }
-                    },
-                    child: Text('Save', style: GoogleFonts.poppins()),
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'New Limit',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    suffixText: currencyProvider.currencySymbol,
+                    hintText: defaultHint,
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text('Cancel', style: GoogleFonts.poppins()),
+                    ),
+                    ElevatedButton(
+                      onPressed: () async {
+                        String valueStr = _limitController.text;
+                        if (currencyProvider.currency == 'VND') {
+                          valueStr = valueStr.replaceAll('.', '');
+                        }
+                        double? value = double.tryParse(valueStr);
+                        if (value == null || value <= 0) {
+                          // If empty, use default
+                          if (_limitController.text.isEmpty) {
+                            value = currencyProvider.currency == 'VND' ? 1000 : 1;
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Please enter a valid positive number.')),
+                            );
+                            return;
+                          }
+                        }
+                        final limitInBase = currencyProvider.convertToBase(value);
+                        final updated = Category(
+                          id: category.id,
+                          userId: category.userId,
+                          name: category.name,
+                          type: category.type,
+                          createdAt: category.createdAt,
+                          limit: limitInBase,
+                          icon: category.icon,
+                        );
+                        await _firebaseService.updateCategory(updated);
+                        if (mounted) {
+                          Navigator.pop(context);
+                          // Force refresh cache to ensure immediate UI update
+                          _firebaseService.forceRefreshCache();
+                          // Increment refresh key to force StreamBuilder rebuild
+                          setState(() {
+                            _refreshKey++;
+                          });
+                          // Show success message and force UI refresh
+                          MessageUtils.showSuccessMessage(context, 'Budget updated successfully!');
+                        }
+                      },
+                      child: Text('Save', style: GoogleFonts.poppins()),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -625,130 +633,146 @@ class _BudgetScreenState extends State<BudgetScreen> {
     String _type = _selectedType;
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
         final currencyProvider = Provider.of<CurrencyProvider>(context, listen: false);
         return Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Create New Budget', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: 'Category Name',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Text('Type:', style: GoogleFonts.poppins()),
-                  const SizedBox(width: 12),
-                  DropdownButton<String>(
-                    value: _type,
-                    items: ['Expense', 'Income'].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _type = val);
-                    },
+          padding: EdgeInsets.only(
+            top: 24.0,
+            left: 24.0,
+            right: 24.0,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24.0,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Create New Budget', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    labelText: 'Category Name',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _limitController,
-                keyboardType: TextInputType.number,
-                onChanged: (value) {
-                  if (currencyProvider.currency == 'VND') {
-                    String raw = value.replaceAll('.', '');
-                    if (raw.isEmpty) {
-                      _limitController.text = '';
-                      _limitController.selection = TextSelection.collapsed(offset: 0);
-                      return;
-                    }
-                    final formatted = CurrencyProvider.formatVND(int.parse(raw));
-                    _limitController.value = TextEditingValue(
-                      text: formatted,
-                      selection: TextSelection.collapsed(offset: formatted.length),
-                    );
-                  }
-                },
-                decoration: InputDecoration(
-                  labelText: 'Limit',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  suffixText: currencyProvider.currencySymbol,
-                  hintText: currencyProvider.currency == 'VND' ? '1.000' : '1',
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text('Cancel', style: GoogleFonts.poppins()),
-                  ),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final newCategoryName = _nameController.text.trim();
-                      String valueStr = _limitController.text.replaceAll('.', '');
-                      double? limit = double.tryParse(valueStr);
-                      
-                      if (newCategoryName.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Please enter a category name.')),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text('Type:', style: GoogleFonts.poppins()),
+                    const SizedBox(width: 12),
+                    StatefulBuilder(
+                      builder: (context, setDialogState) {
+                        return DropdownButton<String>(
+                          value: _type,
+                          items: ['Expense', 'Income'].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setDialogState(() {
+                                _type = val;
+                              });
+                            }
+                          },
                         );
+                      }
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _limitController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) {
+                    if (currencyProvider.currency == 'VND') {
+                      String raw = value.replaceAll('.', '');
+                      if (raw.isEmpty) {
+                        _limitController.text = '';
+                        _limitController.selection = TextSelection.collapsed(offset: 0);
                         return;
                       }
-                      
-                      if (limit == null || limit <= 0) {
-                        // If empty, use default
-                        if (_limitController.text.isEmpty) {
-                          limit = currencyProvider.currency == 'VND' ? 1000 : 1;
-                        } else {
+                      final formatted = CurrencyProvider.formatVND(int.parse(raw));
+                      _limitController.value = TextEditingValue(
+                        text: formatted,
+                        selection: TextSelection.collapsed(offset: formatted.length),
+                      );
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Limit',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    suffixText: currencyProvider.currencySymbol,
+                    hintText: currencyProvider.currency == 'VND' ? '1.000' : '1',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text('Cancel', style: GoogleFonts.poppins()),
+                    ),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final newCategoryName = _nameController.text.trim();
+                        String valueStr = _limitController.text.replaceAll('.', '');
+                        double? limit = double.tryParse(valueStr);
+                        
+                        if (newCategoryName.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Please enter a valid positive number.')),
+                            SnackBar(content: Text('Please enter a category name.')),
                           );
                           return;
                         }
-                      }
-                      
-                      final limitInBase = currencyProvider.convertToBase(limit);
-                      print('DEBUG: Creating budget with limit: $limit, limitInBase: $limitInBase, current currency: ${currencyProvider.currency}');
-                      final newCategory = Category(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        userId: FirebaseAuth.instance.currentUser!.uid,
-                        name: newCategoryName,
-                        type: _type,
-                        createdAt: DateTime.now(),
-                        limit: limitInBase, // Store in base currency
-                        icon: Category.getIconForCategory(newCategoryName),
-                      );
-                      print('DEBUG: New category limit: ${newCategory.limit}');
-                      print('DEBUG: Category toMap: ${newCategory.toMap()}');
-                      await _firebaseService.addCategory(newCategory);
-                      if (mounted) {
-                        Navigator.pop(context);
-                        // Force refresh cache to ensure immediate UI update
-                        _firebaseService.forceRefreshCache();
-                        // Increment refresh key to force StreamBuilder rebuild
-                        setState(() {
-                          _refreshKey++;
-                        });
-                        // Show success message
-                        MessageUtils.showSuccessMessage(context, 'Budget created successfully!');
-                      }
-                    },
-                    child: Text('Save', style: GoogleFonts.poppins()),
-                  ),
-                ],
-              ),
-            ],
+                        
+                        if (limit == null || limit <= 0) {
+                          // If empty, use default
+                          if (_limitController.text.isEmpty) {
+                            limit = currencyProvider.currency == 'VND' ? 1000 : 1;
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Please enter a valid positive number.')),
+                            );
+                            return;
+                          }
+                        }
+                        
+                        final limitInBase = currencyProvider.convertToBase(limit);
+                        print('DEBUG: Creating budget with limit: $limit, limitInBase: $limitInBase, current currency: ${currencyProvider.currency}');
+                        final newCategory = Category(
+                          id: DateTime.now().millisecondsSinceEpoch.toString(),
+                          userId: FirebaseAuth.instance.currentUser!.uid,
+                          name: newCategoryName,
+                          type: _type,
+                          createdAt: DateTime.now(),
+                          limit: limitInBase, // Store in base currency
+                          icon: Category.getIconForCategory(newCategoryName),
+                        );
+                        print('DEBUG: New category limit: ${newCategory.limit}');
+                        print('DEBUG: Category toMap: ${newCategory.toMap()}');
+                        await _firebaseService.addCategory(newCategory);
+                        if (mounted) {
+                          Navigator.pop(context);
+                          // Force refresh cache to ensure immediate UI update
+                          _firebaseService.forceRefreshCache();
+                          // Increment refresh key to force StreamBuilder rebuild
+                          setState(() {
+                            _refreshKey++;
+                          });
+                          // Show success message
+                          MessageUtils.showSuccessMessage(context, 'Budget created successfully!');
+                        }
+                      },
+                      child: Text('Save', style: GoogleFonts.poppins()),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },

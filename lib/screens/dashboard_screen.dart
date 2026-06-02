@@ -675,9 +675,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildShortcutCard(String title, IconData icon, Color color, VoidCallback onTap, {bool isCompact = false}) {
     final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
-    final double iconSize = isCompact ? 16 : (isLandscape ? 22 : 28);
-    final double fontSize = isCompact ? 9 : (isLandscape ? 11 : 13);
-    final double cardPadding = isCompact ? 4 : (isLandscape ? 7 : 10);
+    final double iconSize = isCompact ? 24 : (isLandscape ? 26 : 30);
+    final double fontSize = isCompact ? 13 : (isLandscape ? 13 : 15);
+    final double cardPadding = isCompact ? 8 : (isLandscape ? 8 : 12);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(_cardBorderRadius),
@@ -722,7 +722,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ],
                 ),
-                SizedBox(height: isCompact ? 2 : (isLandscape ? 5 : 7)),
+                SizedBox(height: isCompact ? 6 : (isLandscape ? 6 : 8)),
                 Text(
                   title,
                   textAlign: TextAlign.center,

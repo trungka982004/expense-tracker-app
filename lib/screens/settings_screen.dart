@@ -520,30 +520,130 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildCurrencySelector() {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    
     return _buildSettingItem(
       icon: Icons.attach_money,
       title: 'Currency',
       itemKey: 'currency',
-      trailing: DropdownButton<String>(
-        value: _selectedCurrency,
-        underline: Container(),
-        onChanged: (String? newValue) {
-          if (newValue != null) {
-            _saveCurrencyPreference(newValue);
-            Provider.of<CurrencyProvider>(context, listen: false)
-                .setCurrency(newValue);
+      trailing: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragEnd: (details) {
+          if (details.primaryVelocity != null) {
+            if (details.primaryVelocity! > 0) {
+              // Dragged right -> Select VND
+              if (_selectedCurrency != 'VND') {
+                _saveCurrencyPreference('VND');
+                Provider.of<CurrencyProvider>(context, listen: false).setCurrency('VND');
+              }
+            } else if (details.primaryVelocity! < 0) {
+              // Dragged left -> Select USD
+              if (_selectedCurrency != 'USD') {
+                _saveCurrencyPreference('USD');
+                Provider.of<CurrencyProvider>(context, listen: false).setCurrency('USD');
+              }
+            }
           }
         },
-        items: <String>['USD', 'VND']
-            .map<DropdownMenuItem<String>>((String value) {
-          return DropdownMenuItem<String>(
-            value: value,
-            child: Text(value),
-          );
-        }).toList(),
+        child: Container(
+          width: 130,
+          height: 38,
+          decoration: BoxDecoration(
+            color: isDarkMode ? Colors.black26 : Colors.grey[200],
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDarkMode ? Colors.white10 : Colors.black12,
+              width: 1,
+            ),
+          ),
+          child: Stack(
+            children: [
+              // Sliding animated pill background
+              AnimatedAlign(
+                alignment: _selectedCurrency == 'USD' 
+                    ? Alignment.centerLeft 
+                    : Alignment.centerRight,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOutCubic,
+                child: Padding(
+                  padding: const EdgeInsets.all(2.0),
+                  child: Container(
+                    width: 62,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.4),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // The clickable options text
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (_selectedCurrency != 'USD') {
+                          _saveCurrencyPreference('USD');
+                          Provider.of<CurrencyProvider>(context, listen: false).setCurrency('USD');
+                        }
+                      },
+                      child: Center(
+                        child: Text(
+                          'USD',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: _selectedCurrency == 'USD' 
+                                ? Colors.white 
+                                : (isDarkMode ? Colors.grey[400] : Colors.grey[700]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (_selectedCurrency != 'VND') {
+                          _saveCurrencyPreference('VND');
+                          Provider.of<CurrencyProvider>(context, listen: false).setCurrency('VND');
+                        }
+                      },
+                      child: Center(
+                        child: Text(
+                          'VND',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: _selectedCurrency == 'VND' 
+                                ? Colors.white 
+                                : (isDarkMode ? Colors.grey[400] : Colors.grey[700]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
       onTap: () {
-        // The DropdownButton handles its own tap
+        // Toggle when tapping the whole row
+        final nextCurrency = _selectedCurrency == 'USD' ? 'VND' : 'USD';
+        _saveCurrencyPreference(nextCurrency);
+        Provider.of<CurrencyProvider>(context, listen: false).setCurrency(nextCurrency);
       },
     );
   }
