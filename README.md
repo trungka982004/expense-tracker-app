@@ -26,9 +26,36 @@ A modern, animated Flutter app for tracking your expenses and income, with multi
 
 ---
 
-## Screenshots
+## 📸 App Showcase & Screenshots
 
-> _Add screenshots or GIFs of your app here (e.g., Dashboard, Budgets, Transactions, Settings, etc.)_
+Explore the premium, modern visual aesthetics and fluid gesture animations of **Expense Tracker**:
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <b>📊 Dynamic Dashboard</b><br/>
+      <sub>Track income, expenses & wallets with vibrant quick access cards</sub><br/><br/>
+      <img src="assets/screenshots/dashboard.png" width="280" alt="Dashboard Screen" style="border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.15);"/>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <b>💼 Transactions Management</b><br/>
+      <sub>Track all transactions with categories, wallet and descriptions</sub><br/><br/>
+      <img src="assets/screenshots/transactions.png" width="280" alt="Transactions Screen" style="border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.15);"/>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <b>💸 Smart Budgets & Hạn Mức</b><br/>
+      <sub>Set limits per category with smooth anti-overlapping keyboard forms</sub><br/><br/>
+      <img src="assets/screenshots/budgets.png" width="280" alt="Budgets Screen" style="border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.15);"/>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <b>⚙️ Swipable Currency Toggle</b><br/>
+      <sub>Gesture-based swipe toggle for USD/VND conversion and fluid dark mode</sub><br/><br/>
+      <img src="assets/screenshots/settings.png" width="280" alt="Settings & Toggle Screen" style="border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.15);"/>
+    </td>
+  </tr>
+</table>
 
 ---
 
